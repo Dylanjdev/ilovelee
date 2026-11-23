@@ -7,9 +7,11 @@ import mountainCampingMarkdown from '../content/mountain-camping-virginia.md?raw
 import motorcycleTripsMarkdown from '../content/virginia-motorcycle-trips.md?raw'
 import berthaSybertMarkdown from '../content/haunting-bertha-sybert-lee-county-va.md?raw'
 import battleOfJonesvilleMarkdown from '../content/battle-of-jonesville-civil-war.md?raw'
+import bananaBankRobberyMarkdown from '../content/great-banana-bank-robbery-st-charles-virginia.md?raw'
 import './ArticlePage.css'
 
 const articleMarkdownBySlug = {
+  'great-banana-bank-robbery-st-charles-virginia': bananaBankRobberyMarkdown,
   'battle-of-jonesville-civil-war': battleOfJonesvilleMarkdown,
   'appalachian-mountain-road-trip': roadTripMarkdown,
   'family-vacations-in-virginia': familyVacationsMarkdown,
@@ -80,7 +82,16 @@ function ArticlePage({ article }) {
         </div>
       </header>
 
-      <p className="story-photo-note">{article.photoNote}</p>
+      <p className="story-photo-note">
+        {article.photoCredit ? (
+          <>
+            Photo: {article.photoCredit.creator}, {article.photoCredit.year}. Licensed under{' '}
+            <a href={article.photoCredit.licenseUrl} target="_blank" rel="noopener noreferrer">
+              {article.photoCredit.license}
+            </a>. Via {article.photoCredit.source}.
+          </>
+        ) : article.photoNote}
+      </p>
 
       <div className="story-body">
         <ReactMarkdown

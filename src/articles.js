@@ -1,5 +1,35 @@
 export const articles = [
   {
+    slug: 'great-banana-bank-robbery-st-charles-virginia',
+    path: '/articles/great-banana-bank-robbery-st-charles-virginia',
+    title: 'The Great Banana Bank Robbery: The Strange Story of St. Charles, Virginia',
+    shortTitle: 'The Great Banana Bank Robbery',
+    description:
+      "Did a banana really help rob a Virginia bank? Explore the unusual St. Charles story, its coal-boom past, historic Main Street, and the town's 2022 ending.",
+    excerpt:
+      'A late-1970s bank robber in St. Charles reportedly made a banana look like a concealed gun—and was caught before the day was over.',
+    heroImage: new URL('./assets/great-banana-bank-robbery.webp', import.meta.url).href,
+    heroAlt: 'Buildings along Highway 636 in St. Charles, Virginia',
+    photoCredit: {
+      creator: 'Brian Stansberry',
+      year: '2017',
+      license: 'CC BY 4.0',
+      licenseUrl: 'https://creativecommons.org/licenses/by/4.0/?utm_source=chatgpt.com',
+      source: 'Wikimedia Commons',
+    },
+    cardLabel: 'Lee County history',
+    linkLabel: 'Read the story',
+    kicker: 'Coal town history · St. Charles',
+    staticParagraphs: [
+      'A modern local-history documentary recounts a late-1970s robbery of the Bank of St. Charles and says it was later determined that the robber had only a banana. The precise date and other details remain tantalizingly open.',
+      'The strange tale opens a much larger story about St. Charles: a former coal and railroad hub that once supported a busy Main Street, theaters, stores, transportation services, and a bank serving nearby mining camps.',
+      'Explore the mystery, the history surrounding it, how coal shaped the community, and why Virginia formally ended the town’s municipal status in 2022 without ending St. Charles itself.',
+    ],
+    datePublished: '2026-11-23',
+    dateModified: '2026-11-23',
+    author: 'Discover Lee VA',
+  },
+  {
     slug: 'battle-of-jonesville-civil-war',
     path: '/articles/battle-of-jonesville-civil-war',
     title: 'The Battle of Jonesville: The Frozen Fight That Captured 383 Union Soldiers in Lee County, Virginia',

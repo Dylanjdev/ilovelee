@@ -41,6 +41,7 @@ const communityAssistanceStyles = findAsset('CommunityAssistance-', '.css')
 const businessDetailChunk = findAsset('BusinessDetailPage-', '.js')
 const businessDetailStyles = findAsset('BusinessDetailPage-', '.css')
 const routeImagePrefixes = {
+  '/articles/great-banana-bank-robbery-st-charles-virginia': 'great-banana-bank-robbery-',
   '/articles/battle-of-jonesville-civil-war': 'Dickison-',
   '/articles/haunting-bertha-sybert-lee-county-va': 'boucning-bertha-',
   '/guide-to-lee-county-virginia': 'cgap-',

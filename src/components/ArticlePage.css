@@ -188,6 +188,17 @@
   line-height: 1.5;
 }
 
+.story-photo-note a {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 0.18em;
+}
+
+.story-photo-note a:hover,
+.story-photo-note a:focus-visible {
+  color: var(--brand-dark);
+}
+
 .story-body {
   width: min(760px, calc(100% - 2.6rem));
   margin: clamp(2.6rem, 7vw, 5.5rem) auto 0;

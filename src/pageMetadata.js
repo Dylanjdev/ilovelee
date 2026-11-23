@@ -24,6 +24,25 @@ export const pageMetadata = {
     description:
       'Read practical Lee County and Cumberland Gap travel stories, scenic-drive guides, itineraries, outdoor tips, and local trip-planning ideas.',
   },
+  '/articles/great-banana-bank-robbery-st-charles-virginia': {
+    title: 'Great Banana Bank Robbery of St. Charles, VA | Coal Town History',
+    description:
+      "Did a banana really help rob a Virginia bank? Explore the unusual St. Charles story, its coal-boom past, historic Main Street, and the town's 2022 ending.",
+    ogType: 'article',
+    imageUrl: 'https://discoverleeva.com/assets/great-banana-bank-robbery.webp',
+    imageAlt: 'Buildings along Highway 636 in St. Charles, Virginia',
+    imageWidth: '4288',
+    imageHeight: '2848',
+    ogTitle: 'The Great Banana Bank Robbery: The Strange Story of St. Charles, Virginia',
+    ogDescription:
+      'A reported banana-assisted bank robbery opens the larger story of St. Charles, its coal-boom Main Street, and the former town’s enduring community.',
+    article: {
+      headline: 'The Great Banana Bank Robbery: The Strange Story of St. Charles, Virginia',
+      datePublished: '2026-11-23',
+      dateModified: '2026-11-23',
+      author: 'Discover Lee VA',
+    },
+  },
   '/articles/battle-of-jonesville-civil-war': {
     title: 'Battle of Jonesville (1864): 383 Union Soldiers Captured | Lee County VA',
     description:
