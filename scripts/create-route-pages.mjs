@@ -51,6 +51,13 @@ const routeImagePrefixes = {
   '/towns': 'TownofJonesvile-',
   '/weddings': 'karlan-',
 }
+const socialImagePrefixes = {
+  '/articles/great-banana-bank-robbery-st-charles-virginia': 'great-banana-bank-robbery-',
+  '/articles/battle-of-jonesville-civil-war': 'Dickison-',
+  '/articles/haunting-bertha-sybert-lee-county-va': 'boucning-bertha-',
+  '/calendar': 'Lee County Events Calendar-',
+  '/directory': 'Discover Lee Business Directory-',
+}
 
 const escapeHtml = (value) =>
   String(value ?? '')
@@ -418,11 +425,11 @@ await Promise.all(
     const routeFile = join(distDir, route, 'index.html')
     const canonicalUrl = `${siteOrigin}${route}/`
     const sourceMetadata = pageMetadata[route]
-    const socialImageAsset = route.startsWith('/articles/') && routeImagePrefixes[route]
-      ? findAsset(routeImagePrefixes[route], '.webp')
+    const socialImageAsset = socialImagePrefixes[route]
+      ? findAsset(socialImagePrefixes[route], '.webp')
       : undefined
     const metadata = socialImageAsset
-      ? { ...sourceMetadata, imageUrl: `${siteOrigin}/assets/${socialImageAsset}` }
+      ? { ...sourceMetadata, imageUrl: `${siteOrigin}/assets/${encodeURIComponent(socialImageAsset)}` }
       : sourceMetadata
     const routeHtml = injectRootContent(applyPageMetadata(injectStructuredData(appShellHtml, route, undefined, metadata), {
       ...metadata,
