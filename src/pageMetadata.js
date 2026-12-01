@@ -1,12 +1,3 @@
-const directorySocialImage = new URL(
-  './assets/Discover Lee Business Directory.webp',
-  import.meta.url,
-).href
-const calendarSocialImage = new URL(
-  './assets/Lee County Events Calendar.webp',
-  import.meta.url,
-).href
-
 export const pageMetadata = {
   '/': {
     title: 'Visit Lee County, VA | I Love Lee Tourism Guide',
@@ -150,7 +141,6 @@ export const pageMetadata = {
     title: 'Lee County, VA Events | Festivals & Community Calendar',
     description:
       'Find Lee County, Virginia events, festivals, live music, family activities, outdoor programs, and community happenings in Jonesville and Pennington Gap.',
-    imageUrl: calendarSocialImage,
     imageAlt: 'I Love Lee Virginia events calendar for local events, live music, arts, culture, and community happenings',
     imageWidth: '1734',
     imageHeight: '907',
@@ -174,7 +164,6 @@ export const pageMetadata = {
     title: 'Lee County, VA Business Directory | I Love Lee',
     description:
       'Browse the Lee County, Virginia business directory for restaurants, shops, lodging, and local services in Jonesville, Pennington Gap, and nearby towns.',
-    imageUrl: directorySocialImage,
     imageAlt: 'I Love Lee Virginia business directory for local businesses in Lee County',
     imageWidth: '1734',
     imageHeight: '907',

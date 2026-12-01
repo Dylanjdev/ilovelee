@@ -15,12 +15,18 @@ import {
   serializeStructuredData,
   STRUCTURED_DATA_SCRIPT_ID,
 } from './structuredData'
+import directorySocialImage from './assets/Discover Lee Business Directory.webp'
+import calendarSocialImage from './assets/Lee County Events Calendar.webp'
 import './components/EventDetailPage.css'
 import './components/SectionPage.css'
 
 const PageRoutes = lazy(() => import('./PageRoutes.jsx'))
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
+const socialImageByPath = {
+  '/calendar': new URL(calendarSocialImage, 'https://discoverleeva.com').href,
+  '/directory': new URL(directorySocialImage, 'https://discoverleeva.com').href,
+}
 const legacyRouteRedirects = {
   '/dine-shop': '/directory',
   '/dineandshop': '/directory',
@@ -211,9 +217,11 @@ function App() {
     const isBusinessDetail = Boolean(businessSlugFromPath(pathname))
     const pageMetadataForPath = pageMetadata[pathname]
     const article = articleByPath(pathname)
+    const socialImage = socialImageByPath[pathname]
     const metadata = pageMetadataForPath ? {
       ...pageMetadataForPath,
       ...(article ? { imageUrl: new URL(article.heroImage, 'https://discoverleeva.com').href } : {}),
+      ...(socialImage ? { imageUrl: socialImage } : {}),
     } : (embeddedEvent
       ? eventPageMetadata(embeddedEvent)
       : isBusinessDetail ? {
