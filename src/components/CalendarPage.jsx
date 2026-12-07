@@ -1684,13 +1684,14 @@ function CalendarPage() {
     await Promise.all([loadEvents(), loadUpcomingEvents(), loadReviewEvents()])
   }
 
-  const handleSubmitted = (eventCount) => {
+  const handleSubmitted = async (eventCount) => {
     setSubmissionOpen(false)
     setNotice(
       eventCount === 1
         ? 'Your event was submitted for review. It will appear after an administrator approves it.'
         : `${eventCount} events were submitted for review. They will appear after an administrator approves them.`,
     )
+    await loadReviewEvents()
   }
 
   const handleSignOut = async () => {
