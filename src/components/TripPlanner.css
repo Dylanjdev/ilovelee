@@ -259,6 +259,8 @@
 
 .trip-date-grid label {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .trip-date-grid input {
@@ -272,6 +274,7 @@
   border: 1px solid #abb5bd;
   border-radius: 0;
   font: inherit;
+  box-sizing: border-box;
 }
 
 .trip-date-grid input:focus-visible,
