@@ -242,6 +242,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 2rem;
+  overflow: hidden;
 }
 
 .trip-date-grid label > span,
@@ -252,6 +253,11 @@
   color: #28333e;
   font-size: 0.9rem;
   font-weight: 800;
+}
+
+.trip-date-grid label {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .trip-date-grid input {
