@@ -276,12 +276,6 @@
   border-radius: 0;
   font: inherit;
   box-sizing: border-box;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.trip-date-grid input[type="datetime-local"] {
-  font-size: 1rem;
 }
 
 .trip-date-grid input:focus-visible,
