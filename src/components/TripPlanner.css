@@ -799,6 +799,7 @@
 
 .trip-map {
   margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
   border: 1px solid var(--line);
   background: #ffffff;
 }
@@ -948,6 +949,8 @@
   color: #ffffff;
   background: rgba(16, 42, 35, 0.93);
   box-shadow: 0 12px 30px rgba(16, 42, 35, 0.24);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .trip-map-frame strong,
