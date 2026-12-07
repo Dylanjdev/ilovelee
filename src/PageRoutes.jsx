@@ -34,6 +34,7 @@ import bird from './assets/bird.webp'
 
 const DineShopPlaces = lazy(() => import('./components/DineShopPlaces'))
 const CalendarPage = lazy(() => import('./components/CalendarPage'))
+const TripPlanner = lazy(() => import('./components/TripPlanner'))
 const ArtisanDirectory = lazy(() => import('./components/ArtisanDirectory'))
 const UltimateGuide = lazy(() => import('./components/UltimateGuide'))
 const CommunityAssistance = lazy(() => import('./components/CommunityAssistance'))
@@ -301,6 +302,19 @@ const pages = [
     content: (
       <Suspense fallback={<div className="route-loading" role="status">Loading community assistance directory…</div>}>
         <CommunityAssistance />
+      </Suspense>
+    ),
+  },
+  {
+    path: '/trip-planner',
+    title: 'Plan Your Lee County Trip',
+    description: 'Choose your arrival and departure times, interests, group, and pace to build a personalized Lee County itinerary.',
+    label: 'Interactive Trip Planner',
+    intro:
+      'Tell us when you are coming and what you enjoy. The planner checks the Lee County events calendar and approved business directory, then combines those live listings with local highlights for a practical day-by-day plan.',
+    content: (
+      <Suspense fallback={<div className="route-loading" role="status">Loading trip planner…</div>}>
+        <TripPlanner />
       </Suspense>
     ),
   },

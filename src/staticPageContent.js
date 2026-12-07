@@ -2,6 +2,7 @@ import { articleByPath } from './articles.js'
 
 export const siteNavigation = [
   ['/', 'Home'],
+  ['/trip-planner', 'Trip Planner'],
   ['/visitor-info', 'Visitor Info'],
   ['/guide-to-lee-county-virginia', 'Travel Guide'],
   ['/articles', 'Travel Stories'],
@@ -37,6 +38,14 @@ const pageCopy = {
     paragraphs: [
       'Find the practical details you need to reach Lee County and make the most of your time here. Review the county’s location, major highways, visitor-services contact information, nearby airports, popular attractions, and answers to common trip-planning questions.',
       'Lee County is reached primarily by U.S. Route 58 and U.S. Route 421. Use Jonesville, Virginia 24263 as a central destination, then consult the county map and individual attraction pages for the best route to parks, trailheads, lodging, restaurants, and communities.',
+    ],
+  },
+  '/trip-planner': {
+    eyebrow: 'Build a trip around your time and interests',
+    heading: 'Plan Your Lee County Trip',
+    paragraphs: [
+      'Choose when you will arrive and leave, then tell the planner what you enjoy and how full you want each day to feel. Your itinerary combines Lee County highlights with approved businesses and events scheduled during your visit.',
+      'Use the result as a flexible starting point. Confirm business hours, event details, trail conditions, and drive times before setting out, especially when weather or seasonal schedules may affect a stop.',
     ],
   },
   '/community-assistance-lee-county-va': {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   eventCanonicalUrl,
+  eventDescriptionContent,
   eventHasEnded,
   eventIdFromPath,
   eventPageMetadata,
@@ -45,6 +46,28 @@ test('event metadata and schedules are search-friendly', () => {
   assert.match(formatEventSchedule(event), /Saturday, November 7, 2026/)
   assert.equal(eventSchemaStartDate(event), event.start_at)
   assert.equal(eventSchemaEndDate(event), event.end_at)
+})
+
+test('turns an imported flyer URL into compact event-description content', () => {
+  const flyerUrl = 'https://cdn-az.allevents.in/events6/banners/flyer.webp?v=123'
+  const content = eventDescriptionContent(
+    `Join us for music and food. See the flyer: ${flyerUrl}`,
+  )
+
+  assert.equal(content.text, 'Join us for music and food.')
+  assert.equal(content.flyerUrl, flyerUrl)
+})
+
+test('normalizes escaped flyer URLs from imported descriptions', () => {
+  const content = eventDescriptionContent(
+    'See the flyer: https\\://cdn-az.allevents.in/events6/banners/flyer.webp',
+  )
+
+  assert.equal(content.text, '')
+  assert.equal(
+    content.flyerUrl,
+    'https://cdn-az.allevents.in/events6/banners/flyer.webp',
+  )
 })
 
 test('all-day event schema uses date-only values', () => {

@@ -11,6 +11,7 @@ import {
 } from '../lib/eventDirectory'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { serializeEventStructuredData, STRUCTURED_DATA_SCRIPT_ID } from '../structuredData'
+import EventDescription from './EventDescription'
 
 function updatePageMetadata(event) {
   const metadata = eventPageMetadata(event)
@@ -168,7 +169,12 @@ function EventDetailPage({ eventId }) {
               The most recently listed occurrence has ended. This recurring event page remains available.
             </p>
           )}
-          {event.description && <p className="event-detail-description">{event.description}</p>}
+          {event.description && (
+            <EventDescription
+              description={event.description}
+              className="event-detail-description"
+            />
+          )}
 
           <div className="event-detail-actions">
             {websiteUrl && (

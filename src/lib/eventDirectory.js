@@ -153,6 +153,32 @@ export function safeEventWebsiteUrl(value) {
   }
 }
 
+export function eventDescriptionContent(value) {
+  const description = String(value ?? '')
+    .replace(/https?\\?:\/\//gi, (match) => match.replace('\\', ''))
+    .trim()
+  const flyerMatch = description.match(
+    /(?:^|\s)See the flyer:\s*(https?:\/\/[^\s<>"']+)/i,
+  )
+
+  if (!flyerMatch) {
+    return { text: description, flyerUrl: null }
+  }
+
+  const rawFlyerUrl = flyerMatch[1]
+  const flyerUrl = safeEventWebsiteUrl(rawFlyerUrl.replace(/[),.;]+$/, ''))
+  if (!flyerUrl) {
+    return { text: description, flyerUrl: null }
+  }
+
+  const text = description
+    .replace(flyerMatch[0], ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+
+  return { text, flyerUrl }
+}
+
 export function googleMapsEventUrl(event) {
   const query = [event?.location_name, event?.address].filter(Boolean).join(', ')
   return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : null

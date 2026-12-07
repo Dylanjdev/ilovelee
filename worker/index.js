@@ -1,6 +1,7 @@
 import {
   EVENT_PAGE_DATA_SCRIPT_ID,
   eventCanonicalUrl,
+  eventDescriptionContent,
   eventHasEnded,
   eventIdFromPath,
   eventPageMetadata,
@@ -97,9 +98,15 @@ function renderEventContent(event) {
   const recurringNotice = event.is_recurring
     ? `<p class="event-recurring-notice"><strong>Recurring event.</strong> ${escapeHtml(event.recurrence_text || 'Check the organizer’s latest information for the next occurrence.')}</p>`
     : ''
-  const description = event.description
-    ? `<p class="event-detail-description">${escapeHtml(event.description)}</p>`
-    : ''
+  const descriptionContent = eventDescriptionContent(event.description)
+  const description = [
+    descriptionContent.text
+      ? `<p class="event-detail-description">${escapeHtml(descriptionContent.text)}</p>`
+      : '',
+    descriptionContent.flyerUrl
+      ? `<a class="event-flyer-link" href="${escapeHtml(descriptionContent.flyerUrl)}" target="_blank" rel="noopener noreferrer">View event flyer</a>`
+      : '',
+  ].join('')
   const eventWebsite = websiteUrl
     ? `<a class="event-primary-action" href="${escapeHtml(websiteUrl)}" rel="noopener noreferrer">Event website</a>`
     : ''
@@ -224,9 +231,16 @@ function renderCalendarSeoSection(events) {
           ? `<span class="static-event-recurrence">Recurring: ${escapeHtml(event.recurrence_text)}</span>`
           : event.is_recurring ? '<span class="static-event-recurrence">Recurring event</span>' : ''
         const location = [event.location_name, event.address].filter(Boolean).join(' — ')
-        const description = event.description
-          ? `<p>${escapeHtml(event.description.slice(0, 240))}${event.description.length > 240 ? '…' : ''}</p>`
-          : ''
+        const descriptionContent = eventDescriptionContent(event.description)
+        const shortDescription = descriptionContent.text.slice(0, 240)
+        const description = [
+          shortDescription
+            ? `<p>${escapeHtml(shortDescription)}${descriptionContent.text.length > 240 ? '…' : ''}</p>`
+            : '',
+          descriptionContent.flyerUrl
+            ? `<a class="event-flyer-link" href="${escapeHtml(descriptionContent.flyerUrl)}" target="_blank" rel="noopener noreferrer">View event flyer</a>`
+            : '',
+        ].join('')
         return `<li>
           <h3><a href="${eventPath(event)}/">${escapeHtml(event.title)}</a></h3>
           <span>${escapeHtml(formatEventSchedule(event))}</span>

@@ -55,6 +55,7 @@ const socialImagePrefixes = {
   '/articles/great-banana-bank-robbery-st-charles-virginia': 'great-banana-bank-robbery-',
   '/articles/battle-of-jonesville-civil-war': 'Dickison-',
   '/articles/haunting-bertha-sybert-lee-county-va': 'boucning-bertha-',
+  '/trip-planner': 'Plan Your Lee County Getaway-',
   '/calendar': 'Lee County Events Calendar-',
   '/directory': 'Discover Lee Business Directory-',
 }

@@ -3,6 +3,7 @@ import logo from '../assets/ilovelee.webp'
 
 const navLinks = [
   { to: '/', label: 'Home' },
+  { to: '/trip-planner', label: 'Trip Planner' },
   { to: '/visitor-info', label: 'Visitor Info' },
   { to: '/guide-to-lee-county-virginia', label: 'Guide' },
   { to: '/articles', label: 'Stories' },
@@ -108,6 +109,7 @@ function Layout({ children, currentPath, navigate, toHref }) {
             </div>
             <nav className="footer-column footer-nav" aria-label="Footer">
               <p className="footer-heading">Explore</p>
+              <a href={toHref('/trip-planner')} onClick={(event) => handleInternalClick(event, '/trip-planner')}>Trip Planner</a>
               <a href={toHref('/visitor-info')} onClick={(event) => handleInternalClick(event, '/visitor-info')}>Visitor Info</a>
               <a href={toHref('/guide-to-lee-county-virginia')} onClick={(event) => handleInternalClick(event, '/guide-to-lee-county-virginia')}>Travel Guide</a>
               <a href={toHref('/articles')} onClick={(event) => handleInternalClick(event, '/articles')}>Travel Stories</a>

@@ -9,6 +9,14 @@ export const pageMetadata = {
     description:
       'Find Lee County, Virginia visitor information, directions, maps, trip-planning tips, and answers about Jonesville, Cumberland Gap, and the surrounding region.',
   },
+  '/trip-planner': {
+    title: 'Lee County, VA Trip Planner | Build Your Itinerary',
+    description:
+      'Build a personalized Lee County, Virginia itinerary from your travel dates, interests, local events, restaurants, shops, lodging, and outdoor highlights.',
+    imageAlt: 'Plan your Lee County getaway with a personalized Virginia trip itinerary',
+    imageWidth: '1536',
+    imageHeight: '1024',
+  },
   '/community-assistance-lee-county-va': {
     title: 'Lee County VA Assistance Directory | Food, Housing & Bills',
     description:

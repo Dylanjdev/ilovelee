@@ -12,6 +12,7 @@ import {
 } from '../lib/calendarSubscription'
 import { EVENT_CSV_HEADERS, parseEventCsv } from '../lib/eventCsv'
 import { eventPath } from '../lib/eventDirectory'
+import EventDescription from './EventDescription'
 import './CalendarPage.css'
 
 const EVENT_TIME_ZONE = 'America/New_York'
@@ -1225,7 +1226,9 @@ function EventDetails({ event, isAdmin, onEdit, onDelete }) {
       {event.recurrence_text && <p className="event-recurrence">Repeats: {event.recurrence_text}</p>}
       {event.location_name && <p className="event-location"><strong>{event.location_name}</strong></p>}
       {event.address && <p className="event-address">{event.address}</p>}
-      {event.description && <p className="event-description">{event.description}</p>}
+      {event.description && (
+        <EventDescription description={event.description} className="event-description" />
+      )}
       <div className="event-card-actions">
         <a className="calendar-button button-quiet" href={`${eventPath(event)}/`}>
           View event details

@@ -17,6 +17,7 @@ import {
 } from './structuredData'
 import directorySocialImage from './assets/Discover Lee Business Directory.webp'
 import calendarSocialImage from './assets/Lee County Events Calendar.webp'
+import tripPlannerSocialImage from './assets/Plan Your Lee County Getaway.webp'
 import './components/EventDetailPage.css'
 import './components/SectionPage.css'
 
@@ -26,6 +27,7 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
 const socialImageByPath = {
   '/calendar': new URL(calendarSocialImage, 'https://discoverleeva.com').href,
   '/directory': new URL(directorySocialImage, 'https://discoverleeva.com').href,
+  '/trip-planner': new URL(tripPlannerSocialImage, 'https://discoverleeva.com').href,
 }
 const legacyRouteRedirects = {
   '/dine-shop': '/directory',
@@ -37,6 +39,11 @@ const routeFallbacks = {
     label: 'Plan Your Visit',
     title: 'Lee County, VA Visitor Information',
     description: 'Maps, directions, local highlights, and practical answers for planning a visit to Lee County, Virginia.',
+  },
+  '/trip-planner': {
+    label: 'Interactive Trip Planner',
+    title: 'Plan Your Lee County Trip',
+    description: 'Build a personalized itinerary from your dates, interests, the local events calendar, and approved business directory listings.',
   },
   '/guide-to-lee-county-virginia': {
     label: 'Lee County Travel Guide',

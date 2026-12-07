@@ -176,7 +176,7 @@ function Home() {
 						</p>
 						<div className="hero-cta">
 							<a href="#destinations">Browse Places</a>
-							<a href="/visitor-info/">Plan Your Visit</a>
+							<a href="/trip-planner/">Build My Trip</a>
 						</div>
 					</div>
 
