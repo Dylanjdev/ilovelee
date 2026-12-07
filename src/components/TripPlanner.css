@@ -929,6 +929,7 @@
   position: relative;
   min-height: 500px;
   background: #e7ebe7;
+  overflow: hidden;
 }
 
 .trip-map-frame iframe {
