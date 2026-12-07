@@ -261,7 +261,6 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 
 .trip-date-grid input {
@@ -1116,10 +1115,6 @@
     grid-template-columns: 1fr;
   }
 
-  .trip-date-grid label {
-    overflow: hidden;
-  }
-
   .trip-saved-resume {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -1299,10 +1294,6 @@
   .trip-date-grid {
     gap: 0.85rem;
     margin-top: 1.35rem;
-  }
-
-  .trip-date-grid label {
-    overflow: hidden;
   }
 
   .trip-date-grid input {
