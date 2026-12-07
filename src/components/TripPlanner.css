@@ -210,7 +210,7 @@
   border-top: 0;
   box-shadow: 0 24px 54px rgba(31, 37, 48, 0.09);
   min-width: 0;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .trip-panel-heading {
@@ -244,7 +244,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 2rem;
-  overflow: visible;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .trip-date-grid label > span,
