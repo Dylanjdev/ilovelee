@@ -853,7 +853,7 @@ function EventForm({ event, initialDate, onCancel, onSaved }) {
   )
 }
 
-function EventReviewQueue({ events, loading, error, onEdit, onStatusChange, onDelete }) {
+function EventReviewQueue({ events, loading, error, warning, onEdit, onStatusChange, onDelete }) {
   const [activeStatus, setActiveStatus] = useState('pending')
   const [updatingId, setUpdatingId] = useState(null)
 
@@ -910,6 +910,7 @@ function EventReviewQueue({ events, loading, error, onEdit, onStatusChange, onDe
 
       {loading && <p className="admin-access-status" role="status">Loading event submissions…</p>}
       {error && <p className="calendar-message message-error" role="alert">{error}</p>}
+      {warning && <p className="calendar-message message-error" role="status">{warning}</p>}
 
       {!loading && !error && visibleEvents.length === 0 && (
         <div className="event-review-empty">
@@ -1381,6 +1382,7 @@ function CalendarPage() {
   const [reviewEvents, setReviewEvents] = useState([])
   const [reviewLoading, setReviewLoading] = useState(false)
   const [reviewError, setReviewError] = useState('')
+  const [reviewWarning, setReviewWarning] = useState('')
   const [notice, setNotice] = useState('')
   const isAdmin = Boolean(session?.user && adminUserId === session.user.id)
   const accessLoading = Boolean(session?.user && accessCheckedFor !== session.user.id)
@@ -1456,18 +1458,39 @@ function CalendarPage() {
     if (!supabase || !isAdmin) return
     setReviewLoading(true)
     setReviewError('')
+    setReviewWarning('')
 
-    const { data, error } = await supabase
+    const { data: eventData, error: eventError } = await supabase
       .from('events')
-      .select(`${EVENT_COLUMNS},event_submission_contacts(contact_name,contact_email,created_at)`)
+      .select(EVENT_COLUMNS)
       .order('created_at', { ascending: false })
 
-    if (error) {
+    if (eventError) {
       setReviewEvents([])
-      setReviewError(error.message)
-    } else {
-      setReviewEvents(data ?? [])
+      setReviewError(eventError.message)
+      setReviewLoading(false)
+      return
     }
+
+    const eventsForReview = eventData ?? []
+    const { data: contactData, error: contactError } = await supabase
+      .from('event_submission_contacts')
+      .select('event_id,contact_name,contact_email,created_at')
+
+    if (contactError) {
+      setReviewEvents(eventsForReview)
+      setReviewWarning('Events loaded, but submitter contact information is unavailable.')
+      setReviewLoading(false)
+      return
+    }
+
+    const contactsByEventId = new Map(
+      (contactData ?? []).map((contact) => [contact.event_id, contact]),
+    )
+    setReviewEvents(eventsForReview.map((event) => ({
+      ...event,
+      event_submission_contacts: contactsByEventId.get(event.id) ?? null,
+    })))
     setReviewLoading(false)
   }, [isAdmin])
 
@@ -1702,6 +1725,7 @@ function CalendarPage() {
     setAccessCheckedFor(null)
     setReviewEvents([])
     setReviewError('')
+    setReviewWarning('')
   }
 
   const handlePasswordSet = () => {
@@ -1858,6 +1882,7 @@ function CalendarPage() {
                 events={reviewEvents}
                 loading={reviewLoading}
                 error={reviewError}
+                warning={reviewWarning}
                 onEdit={(event) => {
                   setSubmissionOpen(false)
                   setCreatingEvent(false)
