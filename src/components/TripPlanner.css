@@ -265,9 +265,6 @@
 }
 
 .trip-date-grid input {
-  -webkit-appearance: none;
-  appearance: none;
-  display: block;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -281,10 +278,19 @@
   box-sizing: border-box;
 }
 
-.trip-date-grid input::-webkit-date-and-time-value {
-  min-height: 1em;
-  margin: 0;
-  text-align: center;
+/* iOS WebKit otherwise adds temporal-input padding outside width: 100%. */
+@supports (-webkit-touch-callout: none) {
+  .trip-date-grid input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+  }
+
+  .trip-date-grid input[type="datetime-local"]::-webkit-date-and-time-value {
+    min-height: 1em;
+    margin: 0;
+    text-align: center;
+  }
 }
 
 .trip-date-grid input:focus-visible,
