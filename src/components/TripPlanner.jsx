@@ -518,6 +518,21 @@ function TripPlanner() {
 
   return (
     <section className="trip-planner" aria-labelledby="trip-planner-heading">
+      <aside className="trip-community-banner" aria-labelledby="trip-community-title">
+        <div className="trip-community-banner-copy">
+          <p>Lee County businesses &amp; event organizers</p>
+          <h2 id="trip-community-title">Help visitors discover what you offer</h2>
+          <span>
+            Approved business listings and calendar events are eligible to appear in trip plans
+            when they match a visitor&apos;s dates and interests. Submissions are free.
+          </span>
+        </div>
+        <div className="trip-community-actions">
+          <a className="trip-community-primary" href="/directory/">Submit a business</a>
+          <a className="trip-community-secondary" href="/calendar/">Submit an event</a>
+        </div>
+      </aside>
+
       <div className="trip-planner-poster">
         <img src={whiteRocks} alt="White Rocks overlooking Powell Valley in Lee County, Virginia" />
         <div>
