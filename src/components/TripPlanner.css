@@ -265,6 +265,9 @@
 }
 
 .trip-date-grid input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -276,6 +279,12 @@
   border-radius: 0;
   font: inherit;
   box-sizing: border-box;
+}
+
+.trip-date-grid input::-webkit-date-and-time-value {
+  min-height: 1em;
+  margin: 0;
+  text-align: center;
 }
 
 .trip-date-grid input:focus-visible,
