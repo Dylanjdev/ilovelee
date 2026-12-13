@@ -286,6 +286,8 @@ function eventItem(event) {
     description: event.description || 'A published event from the Lee County community calendar.',
     source: 'Calendar',
     kind: 'event',
+    calendarEventId: event.id,
+    isFeatured: Boolean(event.is_featured),
     href: event.id ? `/events/${slugify(event.title)}--${event.id}/` : '/calendar/',
     externalHref: safeHttpUrl(event.website_url) || (query
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
@@ -323,6 +325,96 @@ function slugify(value) {
 
 function isMinuteAvailable(items, minute, buffer = 75) {
   return items.every((item) => item.time === 'All day' || Math.abs(item.minute - minute) >= buffer)
+}
+
+function canAddTripItem(items, candidate) {
+  return candidate.time === 'All day' || isMinuteAvailable(items, candidate.minute)
+}
+
+function uniqueTripItems(days) {
+  const seen = new Set()
+
+  return days.flatMap((day) => day?.items ?? []).filter((item) => {
+    if (!item?.id || seen.has(item.id)) return false
+    seen.add(item.id)
+    return true
+  })
+}
+
+export function mergeTripDayWithAlternatives(
+  currentDay,
+  candidateDays,
+  lockedItemIds = [],
+  itemLimit = currentDay?.items?.length ?? 0,
+) {
+  const lockedIds = new Set(lockedItemIds)
+  const currentItems = currentDay?.items ?? []
+  const lockedItems = currentItems.filter((item) => lockedIds.has(item.id))
+  const currentUnlockedIds = new Set(
+    currentItems.filter((item) => !lockedIds.has(item.id)).map((item) => item.id),
+  )
+  const candidates = uniqueTripItems(candidateDays)
+  const preferredCandidates = candidates.filter((item) => !currentUnlockedIds.has(item.id))
+  const fallbackCandidates = [
+    ...candidates.filter((item) => currentUnlockedIds.has(item.id)),
+    ...currentItems.filter((item) => !lockedIds.has(item.id)),
+  ]
+  const nextItems = [...lockedItems]
+  const maximumItems = Math.max(itemLimit, lockedItems.length)
+
+  for (const candidate of [...preferredCandidates, ...fallbackCandidates]) {
+    if (nextItems.length >= maximumItems) break
+    if (nextItems.some((item) => item.id === candidate.id)) continue
+    if (!canAddTripItem(nextItems, candidate)) continue
+    nextItems.push(candidate)
+  }
+
+  return {
+    ...currentDay,
+    items: nextItems.sort((left, right) => left.minute - right.minute),
+  }
+}
+
+export function replaceTripDayItem(currentDay, itemId, candidateDays) {
+  const currentItems = currentDay?.items ?? []
+  const itemIndex = currentItems.findIndex((item) => item.id === itemId)
+  if (itemIndex < 0) return null
+
+  const remainingItems = currentItems.filter((item) => item.id !== itemId)
+  const currentIds = new Set(currentItems.map((item) => item.id))
+  const replacement = uniqueTripItems(candidateDays).find((candidate) => (
+    !currentIds.has(candidate.id) && canAddTripItem(remainingItems, candidate)
+  ))
+  if (!replacement) return null
+
+  return {
+    ...currentDay,
+    items: [...remainingItems, replacement].sort((left, right) => left.minute - right.minute),
+  }
+}
+
+export function upsertTripPlanItem(plan, item, targetDateKey, sourceDateKey = null) {
+  if (!plan?.days?.some((day) => day.dateKey === targetDateKey)) return plan
+
+  return {
+    ...plan,
+    days: plan.days.map((day) => {
+      let items = day.items
+
+      if (sourceDateKey && day.dateKey === sourceDateKey) {
+        items = items.filter((currentItem) => currentItem.id !== item.id)
+      }
+
+      if (day.dateKey === targetDateKey) {
+        items = [
+          ...items.filter((currentItem) => currentItem.id !== item.id),
+          item,
+        ].sort((left, right) => left.minute - right.minute)
+      }
+
+      return items === day.items ? day : { ...day, items }
+    }),
+  }
 }
 
 export function validateTripWindow(arrival, departure) {

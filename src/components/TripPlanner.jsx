@@ -2,15 +2,19 @@ import { useRef, useState } from 'react'
 import logo from '../assets/ilovelee.webp'
 import whiteRocks from '../assets/whiterock.webp'
 import { assignBusinessSlugs } from '../lib/businessDirectory'
+import { eventPath } from '../lib/eventDirectory'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import EventDescription from './EventDescription'
 import {
   createTripPlan,
   leeDateKey,
   leeLocalInputToDate,
+  mergeTripDayWithAlternatives,
+  replaceTripDayItem,
   TRIP_GROUPS,
   TRIP_INTERESTS,
   TRIP_PACES,
+  upsertTripPlanItem,
   validateTripWindow,
 } from '../lib/tripPlanner'
 import './TripPlanner.css'
@@ -36,9 +40,11 @@ const EVENT_COLUMNS = [
   'address',
   'website_url',
   'category',
+  'is_featured',
 ].join(',')
 
 const SAVED_TRIP_KEY = 'discoverleeva:saved-trip:v1'
+const TRIP_STOP_LIMITS = { easy: 3, balanced: 4, full: 5 }
 
 const dateHeadingFormatter = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
@@ -53,6 +59,19 @@ const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   year: 'numeric',
   timeZone: 'UTC',
+})
+
+const tripTimeFormatter = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'UTC',
+})
+
+const leeEventTimePartsFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 })
 
 function dateKeyToDate(value) {
@@ -114,6 +133,55 @@ function formatDateHeading(value) {
   return dateHeadingFormatter.format(dateKeyToDate(value))
 }
 
+function minuteToInput(minute = 9 * 60) {
+  const normalizedMinute = Number.isFinite(minute) ? minute : 9 * 60
+  return `${String(Math.floor(normalizedMinute / 60)).padStart(2, '0')}:${String(normalizedMinute % 60).padStart(2, '0')}`
+}
+
+function inputToMinute(value) {
+  const [hour, minute] = String(value).split(':').map(Number)
+  return (hour * 60) + minute
+}
+
+function formatTripMinute(minute) {
+  return tripTimeFormatter.format(new Date(Date.UTC(2026, 0, 1, 0, minute)))
+}
+
+function eventMinuteInLee(event) {
+  const parts = Object.fromEntries(
+    leeEventTimePartsFormatter.formatToParts(new Date(event.start_at))
+      .map((part) => [part.type, part.value]),
+  )
+  return (Number(parts.hour) * 60) + Number(parts.minute)
+}
+
+function eventMatchesTripDay(event, dateKey) {
+  if (!event?.start_at) return false
+  const startKey = leeDateKey(new Date(event.start_at))
+  const endKey = leeDateKey(new Date(event.end_at || event.start_at))
+  return dateKey >= startKey && dateKey <= endKey
+}
+
+function eventLocation(event) {
+  return [event.location_name, event.address].filter(Boolean).join(' · ') || 'Lee County, Virginia'
+}
+
+function safeOptionalUrl(value) {
+  const trimmedValue = String(value ?? '').trim()
+  if (!trimmedValue) return ''
+
+  try {
+    const url = new URL(trimmedValue)
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null
+  } catch {
+    return null
+  }
+}
+
+function customTripItemId() {
+  return `custom-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`}`
+}
+
 function businessListingHref(business) {
   return business?.slug ? `/directory/${business.slug}/` : '/directory/'
 }
@@ -123,6 +191,17 @@ function businessMapHref(business) {
   return query
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
     : null
+}
+
+function tripItemKey(dateKey, itemId) {
+  return `${dateKey}:${itemId}`
+}
+
+function lockedItemIdsForDay(lockedStops, dateKey) {
+  const prefix = `${dateKey}:`
+  return lockedStops
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => key.slice(prefix.length))
 }
 
 function InterestOption({ interest, selected, onChange }) {
@@ -142,29 +221,293 @@ function InterestOption({ interest, selected, onChange }) {
   )
 }
 
-function PlanItem({ item }) {
+function TripItemEditor({ item, dateKey, days, events = [], onCancel, onSave, submitLabel = 'Save changes' }) {
+  const [draft, setDraft] = useState(() => ({
+    title: item.title ?? '',
+    location: item.location ?? '',
+    description: item.description ?? '',
+    externalHref: item.externalHref ?? '',
+    allDay: item.time === 'All day',
+    time: minuteToInput(item.minute),
+    targetDateKey: dateKey,
+    selectedEventId: item.calendarEventId ?? '',
+  }))
+  const [editorError, setEditorError] = useState('')
+  const eventsForDay = events.filter((event) => eventMatchesTripDay(event, draft.targetDateKey))
+
+  const updateDraft = (field, value) => {
+    setDraft((current) => ({ ...current, [field]: value }))
+  }
+
+  const selectCalendarEvent = (eventId) => {
+    if (!eventId) {
+      updateDraft('selectedEventId', '')
+      return
+    }
+
+    const calendarEvent = events.find((event) => event.id === eventId)
+    if (!calendarEvent) return
+    const minute = calendarEvent.all_day ? 0 : eventMinuteInLee(calendarEvent)
+    const location = eventLocation(calendarEvent)
+    const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`
+
+    setDraft((current) => ({
+      ...current,
+      selectedEventId: eventId,
+      title: calendarEvent.title,
+      location,
+      description: calendarEvent.description ?? '',
+      externalHref: calendarEvent.website_url || mapLink,
+      allDay: Boolean(calendarEvent.all_day),
+      time: minuteToInput(minute),
+    }))
+    setEditorError('')
+  }
+
+  const saveItem = (event) => {
+    event.preventDefault()
+    const externalHref = safeOptionalUrl(draft.externalHref)
+    if (externalHref === null) {
+      setEditorError('Enter a full website address beginning with http:// or https://.')
+      return
+    }
+
+    const minute = draft.allDay ? 0 : inputToMinute(draft.time)
+    const selectedEvent = events.find((event) => event.id === draft.selectedEventId)
+    onSave({
+      ...item,
+      ...(selectedEvent ? {
+        source: 'Calendar',
+        kind: 'event',
+        calendarEventId: selectedEvent.id,
+        isFeatured: Boolean(selectedEvent.is_featured),
+        href: `${eventPath(selectedEvent)}/`,
+        external: false,
+        actionLabel: 'Event details',
+      } : item.calendarEventId && !draft.selectedEventId ? {
+        source: 'Custom stop',
+        kind: 'custom',
+        calendarEventId: null,
+        isFeatured: false,
+        href: null,
+        external: false,
+        actionLabel: 'View details',
+      } : {}),
+      title: draft.title.trim(),
+      location: draft.location.trim() || 'Lee County, Virginia',
+      description: draft.description.trim(),
+      externalHref: externalHref || null,
+      minute,
+      time: draft.allDay ? 'All day' : formatTripMinute(minute),
+    }, draft.targetDateKey)
+  }
+
   return (
-    <article className="trip-plan-item">
+    <form className="trip-item-editor" onSubmit={saveItem}>
+      <div className="trip-item-editor-heading">
+        <div>
+          <span>{item.title ? 'Edit stop' : 'Add a stop'}</span>
+          <h4>{item.title || 'What would you like to add?'}</h4>
+          <p>Change only what you need, then choose “{submitLabel}.”</p>
+        </div>
+      </div>
+
+      <section className="trip-item-editor-section">
+        <div className="trip-item-editor-section-heading">
+          <strong>When</strong>
+          <span>Choose the day and time for this stop.</span>
+        </div>
+        <div className="trip-item-editor-grid">
+          <label>
+            <span>Day</span>
+            <select
+              value={draft.targetDateKey}
+              onChange={(event) => setDraft((current) => ({
+                ...current,
+                targetDateKey: event.target.value,
+                selectedEventId: '',
+              }))}
+            >
+              {days.map((day) => (
+                <option value={day.dateKey} key={day.dateKey}>
+                  Day {day.dayNumber} · {formatDateHeading(day.dateKey)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Time</span>
+            <input
+              type="time"
+              value={draft.time}
+              disabled={draft.allDay}
+              onChange={(event) => updateDraft('time', event.target.value)}
+              required={!draft.allDay}
+            />
+          </label>
+          <label className="trip-item-all-day">
+            <input
+              type="checkbox"
+              checked={draft.allDay}
+              onChange={(event) => updateDraft('allDay', event.target.checked)}
+            />
+            <span>This takes all day</span>
+          </label>
+        </div>
+      </section>
+
+      {eventsForDay.length > 0 && (
+        <section className="trip-item-editor-section trip-event-picker">
+          <div className="trip-item-editor-section-heading">
+            <strong>Want to attend an event?</strong>
+            <span>Pick one and we’ll fill in its information for you.</span>
+          </div>
+          <label>
+            <span className="trip-editor-field-label">Calendar event <small>(optional)</small></span>
+            <select
+              value={draft.selectedEventId}
+              onChange={(event) => selectCalendarEvent(event.target.value)}
+            >
+              <option value="">No event—use my own stop</option>
+              {eventsForDay.map((calendarEvent) => {
+                const eventTime = calendarEvent.all_day
+                  ? 'All day'
+                  : formatTripMinute(eventMinuteInLee(calendarEvent))
+                return (
+                  <option value={calendarEvent.id} key={calendarEvent.id}>
+                    {calendarEvent.is_featured ? '★ Featured · ' : ''}{eventTime} · {calendarEvent.title}
+                  </option>
+                )
+              })}
+            </select>
+          </label>
+        </section>
+      )}
+
+      <section className="trip-item-editor-section">
+        <div className="trip-item-editor-section-heading">
+          <strong>Stop details</strong>
+          <span>You can change event information too.</span>
+        </div>
+        <div className="trip-item-editor-grid">
+          <label className="trip-item-editor-wide">
+            <span>Name</span>
+            <input
+              type="text"
+              value={draft.title}
+              onChange={(event) => updateDraft('title', event.target.value)}
+              required
+              autoFocus={!item.title}
+            />
+          </label>
+          <label className="trip-item-editor-wide">
+            <span>Place or address</span>
+            <input
+              type="text"
+              value={draft.location}
+              onChange={(event) => updateDraft('location', event.target.value)}
+              placeholder="Business, park, street address, or town"
+            />
+          </label>
+        </div>
+      </section>
+
+      <details className="trip-item-editor-more">
+        <summary>More details <span>Notes and website</span></summary>
+        <div className="trip-item-editor-grid">
+          <label className="trip-item-editor-wide">
+            <span>Notes or description</span>
+            <textarea
+              value={draft.description}
+              onChange={(event) => updateDraft('description', event.target.value)}
+              placeholder="Add reservation notes, plans, or anything you want to remember."
+            />
+          </label>
+          <label className="trip-item-editor-wide">
+            <span>Website or map link <small>(optional)</small></span>
+            <input
+              type="url"
+              value={draft.externalHref}
+              onChange={(event) => updateDraft('externalHref', event.target.value)}
+              placeholder="https://example.com"
+            />
+          </label>
+        </div>
+      </details>
+      {editorError && <p className="trip-item-editor-error" role="alert">{editorError}</p>}
+      <div className="trip-item-editor-actions">
+        <button type="submit">{submitLabel}</button>
+        <button type="button" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+function PlanItem({ item, dateKey, days, events, locked, onSave, onToggleLock, onReplace, onRemove }) {
+  const [editing, setEditing] = useState(false)
+
+  if (editing) {
+    return (
+      <article className="trip-plan-item is-editing">
+        <TripItemEditor
+          item={item}
+          dateKey={dateKey}
+          days={days}
+          events={events}
+          onCancel={() => setEditing(false)}
+          onSave={(nextItem, targetDateKey) => {
+            onSave(nextItem, targetDateKey)
+            setEditing(false)
+          }}
+        />
+      </article>
+    )
+  }
+
+  return (
+    <article className={`trip-plan-item${locked ? ' is-locked' : ''}`}>
       <div className="trip-plan-time">
         <span>{item.time}</span>
         <small>{item.source}</small>
       </div>
       <div className="trip-plan-copy">
-        <h4>{item.title}</h4>
+        <div className="trip-plan-title-row">
+          <h4>{item.title}</h4>
+          {locked && <span className="trip-locked-badge">Kept during refresh</span>}
+        </div>
         <p className="trip-plan-location">{item.location}</p>
         <EventDescription description={item.description} />
-        <div className="trip-plan-actions">
-          <a
-            href={item.href}
-            {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          >
-            {item.actionLabel}
-          </a>
-          {item.externalHref && (
-            <a href={item.externalHref} target="_blank" rel="noopener noreferrer">
-              Website or map
-            </a>
-          )}
+        {(item.href || item.externalHref) && (
+          <div className="trip-plan-links">
+            {item.href && (
+              <a
+                href={item.href}
+                {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                {item.actionLabel || 'View details'}
+              </a>
+            )}
+            {item.externalHref && (
+              <a href={item.externalHref} target="_blank" rel="noopener noreferrer">
+                Website or map
+              </a>
+            )}
+          </div>
+        )}
+        <div className="trip-plan-controls">
+          <button type="button" className="trip-edit-stop" onClick={() => setEditing(true)}>
+            Edit stop
+          </button>
+          <details className="trip-stop-more-actions">
+            <summary>Other actions</summary>
+            <div>
+              <button type="button" onClick={onToggleLock}>
+                {locked ? 'Allow refresh to change this' : 'Keep this during refresh'}
+              </button>
+              <button type="button" onClick={onReplace}>Swap for another suggestion</button>
+              <button type="button" className="trip-remove-stop" onClick={onRemove}>Remove from trip</button>
+            </div>
+          </details>
         </div>
       </div>
     </article>
@@ -259,22 +602,26 @@ function TripPrintDocument({
 }
 
 function ItineraryMap({ days }) {
-  const stops = days.flatMap((day) => day.items
-    .filter((item) => item.location)
-    .map((item) => ({
-      ...item,
-      dayNumber: day.dayNumber,
-      mapId: `${day.dateKey}-${item.id}`,
-      mapQuery: `${item.title}, ${item.location}`,
-    })))
-  const [selectedStopId, setSelectedStopId] = useState(stops[0]?.mapId ?? '')
+  const mappedDays = days.map((day) => ({
+    ...day,
+    stops: day.items
+      .filter((item) => item.location)
+      .map((item) => ({
+        ...item,
+        mapId: `${day.dateKey}-${item.id}`,
+        mapQuery: `${item.title}, ${item.location}`,
+      })),
+  })).filter((day) => day.stops.length > 0)
+  const [selectedDayKey, setSelectedDayKey] = useState(mappedDays[0]?.dateKey ?? '')
+  const [selectedStopId, setSelectedStopId] = useState(mappedDays[0]?.stops[0]?.mapId ?? '')
+  const selectedDay = mappedDays.find((day) => day.dateKey === selectedDayKey) ?? mappedDays[0]
+  const stops = selectedDay?.stops ?? []
   const selectedStop = stops.find((stop) => stop.mapId === selectedStopId) ?? stops[0]
 
   if (!selectedStop) return null
 
-  const routeStops = stops.slice(0, 9)
-  const routeUrl = routeStops.length > 1
-    ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(routeStops[0].mapQuery)}&destination=${encodeURIComponent(routeStops.at(-1).mapQuery)}&waypoints=${encodeURIComponent(routeStops.slice(1, -1).map(({ mapQuery }) => mapQuery).join('|'))}&travelmode=driving`
+  const routeUrl = stops.length > 1
+    ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(stops[0].mapQuery)}&destination=${encodeURIComponent(stops.at(-1).mapQuery)}&waypoints=${encodeURIComponent(stops.slice(1, -1).map(({ mapQuery }) => mapQuery).join('|'))}&travelmode=driving`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedStop.mapQuery)}`
   const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(selectedStop.mapQuery)}&output=embed`
 
@@ -283,11 +630,29 @@ function ItineraryMap({ days }) {
       <div className="trip-map-heading">
         <div>
           <p>See the plan on the map</p>
-          <h3 id="trip-map-heading">Explore your stops</h3>
-          <span>Select a stop to move the map, or open the route for driving directions.</span>
+          <h3 id="trip-map-heading">Explore Day {selectedDay.dayNumber}</h3>
+          <span>Select a day and stop, or open that day&apos;s route for driving directions.</span>
         </div>
-        <a href={routeUrl} target="_blank" rel="noopener noreferrer">Open full route in Google Maps</a>
+        <a href={routeUrl} target="_blank" rel="noopener noreferrer">Open Day {selectedDay.dayNumber} route</a>
       </div>
+      {mappedDays.length > 1 && (
+        <div className="trip-map-days" role="group" aria-label="Choose itinerary day">
+          {mappedDays.map((day) => (
+            <button
+              type="button"
+              className={day.dateKey === selectedDay.dateKey ? 'selected' : undefined}
+              aria-pressed={day.dateKey === selectedDay.dateKey}
+              onClick={() => {
+                setSelectedDayKey(day.dateKey)
+                setSelectedStopId(day.stops[0]?.mapId ?? '')
+              }}
+              key={day.dateKey}
+            >
+              Day {day.dayNumber} <span>{formatDateHeading(day.dateKey)}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="trip-map-layout">
         <div className="trip-map-stops" aria-label="Itinerary map stops">
           {stops.map((stop, index) => (
@@ -301,7 +666,7 @@ function ItineraryMap({ days }) {
               <span>{index + 1}</span>
               <span>
                 <strong>{stop.title}</strong>
-                <small>Day {stop.dayNumber} · {stop.location}</small>
+                <small>{stop.time} · {stop.location}</small>
               </span>
             </button>
           ))}
@@ -344,6 +709,9 @@ function TripPlanner() {
   const [variation, setVariation] = useState(0)
   const [savedTrip, setSavedTrip] = useState(loadSavedTrip)
   const [saveNotice, setSaveNotice] = useState('')
+  const [lockedStops, setLockedStops] = useState([])
+  const [customTripTitle, setCustomTripTitle] = useState('')
+  const [addingStop, setAddingStop] = useState(null)
 
   const showError = (message) => {
     setError(message)
@@ -432,6 +800,9 @@ function TripPlanner() {
     setSourceIssues(issues)
     setLoadedAt(new Date())
     setVariation(0)
+    setLockedStops([])
+    setCustomTripTitle(tripTitleFor(interests))
+    setAddingStop(null)
     setSaveNotice('')
     setStep(3)
     setLoading(false)
@@ -440,8 +811,7 @@ function TripPlanner() {
 
   const refreshPlan = () => {
     const nextVariation = variation + 1
-    setVariation(nextVariation)
-    setPlan(createTripPlan({
+    const candidatePlan = createTripPlan({
       arrival,
       departure,
       interests,
@@ -450,8 +820,158 @@ function TripPlanner() {
       businesses: tripData.businesses,
       events: tripData.events,
       variation: nextVariation,
+    })
+    const nextPlan = lockedStops.length && plan ? {
+      ...candidatePlan,
+      days: plan.days.map((currentDay) => {
+        const candidateDay = candidatePlan.days.find((day) => day.dateKey === currentDay.dateKey)
+        return mergeTripDayWithAlternatives(
+          currentDay,
+          candidateDay ? [candidateDay] : [],
+          lockedItemIdsForDay(lockedStops, currentDay.dateKey),
+          TRIP_STOP_LIMITS[pace] ?? TRIP_STOP_LIMITS.balanced,
+        )
+      }),
+    } : candidatePlan
+
+    setVariation(nextVariation)
+    setPlan(nextPlan)
+    setSaveNotice(
+      lockedStops.length
+        ? 'A new mix is ready, and your locked stops stayed in place.'
+        : 'A new mix is ready. Save it when it feels right.',
+    )
+  }
+
+  const candidateDaysFor = (dateKey, firstVariation, count = 6) => Array.from(
+    { length: count },
+    (_, index) => createTripPlan({
+      arrival,
+      departure,
+      interests,
+      pace,
+      groupType,
+      businesses: tripData.businesses,
+      events: tripData.events,
+      variation: firstVariation + index,
+    }).days.find((day) => day.dateKey === dateKey),
+  ).filter(Boolean)
+
+  const regenerateDay = (dateKey) => {
+    if (!plan) return
+    const currentDay = plan.days.find((day) => day.dateKey === dateKey)
+    if (!currentDay) return
+
+    const firstVariation = variation + 1
+    const candidateDays = candidateDaysFor(dateKey, firstVariation)
+    const nextDay = mergeTripDayWithAlternatives(
+      currentDay,
+      candidateDays,
+      lockedItemIdsForDay(lockedStops, dateKey),
+      TRIP_STOP_LIMITS[pace] ?? TRIP_STOP_LIMITS.balanced,
+    )
+
+    setPlan((current) => ({
+      ...current,
+      days: current.days.map((day) => day.dateKey === dateKey ? nextDay : day),
     }))
-    setSaveNotice('A new mix is ready. Save it when it feels right.')
+    setVariation(firstVariation + candidateDays.length - 1)
+    setSaveNotice(`Day ${currentDay.dayNumber} was refreshed. Kept stops stayed in place.`)
+  }
+
+  const replaceStop = (dateKey, itemId) => {
+    if (!plan) return
+    const currentDay = plan.days.find((day) => day.dateKey === dateKey)
+    if (!currentDay) return
+
+    const firstVariation = variation + 1
+    const candidateDays = candidateDaysFor(dateKey, firstVariation, 8)
+    const nextDay = replaceTripDayItem(currentDay, itemId, candidateDays)
+    if (!nextDay) {
+      setSaveNotice('No different stop fits that time yet. Try “Refresh this day” instead.')
+      return
+    }
+
+    setPlan((current) => ({
+      ...current,
+      days: current.days.map((day) => day.dateKey === dateKey ? nextDay : day),
+    }))
+    setLockedStops((current) => current.filter((key) => key !== tripItemKey(dateKey, itemId)))
+    setVariation(firstVariation + candidateDays.length - 1)
+    setSaveNotice('That stop was replaced with another option that fits the day.')
+  }
+
+  const removeStop = (dateKey, itemId) => {
+    setPlan((current) => current ? ({
+      ...current,
+      days: current.days.map((day) => day.dateKey === dateKey ? {
+        ...day,
+        items: day.items.filter((item) => item.id !== itemId),
+      } : day),
+    }) : current)
+    setLockedStops((current) => current.filter((key) => key !== tripItemKey(dateKey, itemId)))
+    setSaveNotice('Stop removed. Use “Refresh this day” if you want another suggestion.')
+  }
+
+  const saveEditedStop = (sourceDateKey, nextItem, targetDateKey) => {
+    setPlan((current) => upsertTripPlanItem(current, nextItem, targetDateKey, sourceDateKey))
+    setLockedStops((current) => {
+      const sourceKey = tripItemKey(sourceDateKey, nextItem.id)
+      const targetKey = tripItemKey(targetDateKey, nextItem.id)
+      return [
+        ...current.filter((key) => key !== sourceKey && key !== targetKey),
+        targetKey,
+      ]
+    })
+    setSaveNotice(
+      sourceDateKey === targetDateKey
+        ? 'Stop details updated and locked to protect your changes.'
+        : 'Stop updated, moved to another day, and locked to protect your changes.',
+    )
+  }
+
+  const startAddingStop = (dateKey) => {
+    const day = plan?.days.find((candidateDay) => candidateDay.dateKey === dateKey)
+    const lastMinute = day?.items.at(-1)?.minute ?? 8 * 60 + 30
+    const minute = Math.min(lastMinute + 90, 20 * 60)
+
+    setAddingStop({
+      dateKey,
+      item: {
+        id: customTripItemId(),
+        minute,
+        time: formatTripMinute(minute),
+        title: '',
+        location: '',
+        description: '',
+        source: 'Custom stop',
+        kind: 'custom',
+        href: null,
+        externalHref: null,
+        actionLabel: 'View details',
+      },
+    })
+  }
+
+  const saveCustomStop = (item, targetDateKey) => {
+    setPlan((current) => upsertTripPlanItem(current, item, targetDateKey))
+    setLockedStops((current) => [...current, tripItemKey(targetDateKey, item.id)])
+    setAddingStop(null)
+    setSaveNotice('Your custom stop was added and locked to protect it during remixes.')
+  }
+
+  const toggleStopLock = (dateKey, itemId) => {
+    const key = tripItemKey(dateKey, itemId)
+    setLockedStops((current) => (
+      current.includes(key)
+        ? current.filter((item) => item !== key)
+        : [...current, key]
+    ))
+    setSaveNotice(
+      lockedStops.includes(key)
+        ? 'This stop can now change when you refresh suggestions.'
+        : 'This stop will stay when you refresh suggestions.',
+    )
   }
 
   const saveTrip = () => {
@@ -469,6 +989,8 @@ function TripPlanner() {
       tripData,
       sourceIssues,
       variation,
+      lockedStops,
+      tripTitle: customTripTitle.trim() || tripTitleFor(interests),
     }
 
     try {
@@ -491,6 +1013,9 @@ function TripPlanner() {
     setTripData(savedTrip.tripData ?? { businesses: [], events: [] })
     setSourceIssues(savedTrip.sourceIssues ?? [])
     setVariation(savedTrip.variation ?? 0)
+    setLockedStops(savedTrip.lockedStops ?? [])
+    setCustomTripTitle(savedTrip.tripTitle ?? tripTitleFor(savedTrip.interests ?? []))
+    setAddingStop(null)
     setLoadedAt(savedTrip.loadedAt ? new Date(savedTrip.loadedAt) : null)
     setSaveNotice('Saved trip opened. Live listings reflect the last time this trip was built.')
     setStep(3)
@@ -512,6 +1037,7 @@ function TripPlanner() {
     .filter(({ id }) => interests.includes(id))
     .map(({ label }) => label)
   const tripTitle = tripTitleFor(interests)
+  const displayTripTitle = customTripTitle.trim() || tripTitle
   const totalStops = plan?.days.reduce((total, day) => total + day.items.length, 0) ?? 0
   const groupLabel = optionLabel(TRIP_GROUPS, groupType)
   const paceLabel = optionLabel(TRIP_PACES, pace)
@@ -549,7 +1075,7 @@ function TripPlanner() {
           </div>
           <div>
             <p>Saved on this device</p>
-            <h3>{tripTitleFor(savedTrip.interests ?? [])}</h3>
+            <h3>{savedTrip.tripTitle ?? tripTitleFor(savedTrip.interests ?? [])}</h3>
             <span>{formatInputDate(savedTrip.arrival)} to {formatInputDate(savedTrip.departure)}</span>
           </div>
           <div className="trip-saved-actions">
@@ -691,7 +1217,7 @@ function TripPlanner() {
       {step === 3 && plan && (
         <div className="trip-results">
           <TripPrintDocument
-            tripTitle={tripTitle}
+            tripTitle={displayTripTitle}
             tripDateSummary={tripDateSummary}
             groupLabel={groupLabel}
             paceLabel={paceLabel}
@@ -710,7 +1236,7 @@ function TripPlanner() {
             </div>
             <div className="trip-keepsake-copy">
               <p>Your custom Lee County itinerary</p>
-              <h2>{tripTitle}</h2>
+              <h2>{displayTripTitle}</h2>
               <span>{tripDateSummary}</span>
             </div>
           </div>
@@ -723,11 +1249,22 @@ function TripPlanner() {
             </div>
             <div className="trip-result-actions">
               <button type="button" className="trip-secondary-button" onClick={() => setStep(2)}>Edit trip</button>
-              <button type="button" className="trip-secondary-button" onClick={refreshPlan}>Try another mix</button>
+              <button type="button" className="trip-secondary-button" onClick={refreshPlan}>Refresh suggestions</button>
               <button type="button" className="trip-secondary-button" onClick={() => window.print()}>Save as PDF</button>
               <button type="button" className="trip-primary-button" onClick={saveTrip}>Save trip</button>
             </div>
           </div>
+
+          <label className="trip-title-editor">
+            <span>Trip name</span>
+            <input
+              type="text"
+              value={customTripTitle}
+              maxLength="90"
+              onChange={(event) => setCustomTripTitle(event.target.value)}
+              aria-label="Customize trip name"
+            />
+          </label>
 
           <div className="trip-keepsake-stats" aria-label="Trip summary">
             <div><span>Travel dates</span><strong>{tripDateSummary}</strong></div>
@@ -749,19 +1286,66 @@ function TripPlanner() {
             <p className="trip-source-warning" role="status" key={issue}>{issue}</p>
           ))}
 
+          <div className="trip-edit-help">
+            <div>
+              <strong>Make the plan yours</strong>
+              <span>Choose “Edit stop” to change its event, day, time, name, or address.</span>
+            </div>
+            <span>Edited and custom stops are kept when suggestions refresh.</span>
+          </div>
+
           <div className="trip-day-list">
             {plan.days.map((day) => (
               <section className="trip-day" key={day.dateKey}>
                 <div className="trip-day-heading">
-                  <span>Day {day.dayNumber}</span>
-                  <h3>{formatDateHeading(day.dateKey)}</h3>
+                  <div>
+                    <span>Day {day.dayNumber}</span>
+                    <h3>{formatDateHeading(day.dateKey)}</h3>
+                  </div>
+                  <div className="trip-day-heading-actions">
+                    <button type="button" onClick={() => startAddingStop(day.dateKey)}>
+                      Add a stop
+                    </button>
+                    <button type="button" onClick={() => regenerateDay(day.dateKey)}>
+                      Refresh this day
+                    </button>
+                  </div>
                 </div>
                 {day.items.length ? (
                   <div className="trip-plan-list">
-                    {day.items.map((item) => <PlanItem item={item} key={item.id} />)}
+                    {day.items.map((item) => {
+                      const key = tripItemKey(day.dateKey, item.id)
+                      return (
+                        <PlanItem
+                          item={item}
+                          dateKey={day.dateKey}
+                          days={plan.days}
+                          events={tripData.events}
+                          locked={lockedStops.includes(key)}
+                          key={item.id}
+                          onSave={(nextItem, targetDateKey) => saveEditedStop(day.dateKey, nextItem, targetDateKey)}
+                          onToggleLock={() => toggleStopLock(day.dateKey, item.id)}
+                          onReplace={() => replaceStop(day.dateKey, item.id)}
+                          onRemove={() => removeStop(day.dateKey, item.id)}
+                        />
+                      )
+                    })}
                   </div>
                 ) : (
                   <p className="trip-empty-day">Keep this time open for travel, rest, or a spontaneous local stop.</p>
+                )}
+                {addingStop?.dateKey === day.dateKey && (
+                  <div className="trip-add-stop-editor">
+                    <TripItemEditor
+                      item={addingStop.item}
+                      dateKey={day.dateKey}
+                      days={plan.days}
+                      events={tripData.events}
+                      submitLabel="Add stop"
+                      onCancel={() => setAddingStop(null)}
+                      onSave={saveCustomStop}
+                    />
+                  </div>
                 )}
               </section>
             ))}
