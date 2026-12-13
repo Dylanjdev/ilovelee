@@ -59,6 +59,7 @@ create table if not exists public.events (
   is_recurring boolean not null default false,
   recurrence_text text,
   is_published boolean not null default false,
+  is_featured boolean not null default false,
   status text not null default 'approved' check (status in ('pending', 'approved', 'rejected')),
   reviewed_at timestamptz,
   reviewed_by uuid references auth.users (id) on delete set null,
@@ -69,7 +70,10 @@ create table if not exists public.events (
   constraint events_recurrence_text_length_check check (
     recurrence_text is null or char_length(recurrence_text) <= 160
   ),
-  constraint events_only_approved_can_be_published check (status = 'approved' or not is_published)
+  constraint events_only_approved_can_be_published check (status = 'approved' or not is_published),
+  constraint events_only_published_can_be_featured check (
+    (status = 'approved' and is_published) or not is_featured
+  )
 );
 
 -- Keep this file rerunnable for calendars installed before public submissions.
@@ -77,6 +81,7 @@ alter table public.events
   add column if not exists status text not null default 'approved',
   add column if not exists is_recurring boolean not null default false,
   add column if not exists recurrence_text text,
+  add column if not exists is_featured boolean not null default false,
   add column if not exists reviewed_at timestamptz,
   add column if not exists reviewed_by uuid references auth.users (id) on delete set null;
 
@@ -84,6 +89,11 @@ update public.events
 set is_published = false
 where status <> 'approved'
   and is_published = true;
+
+update public.events
+set is_featured = false
+where (status <> 'approved' or not is_published)
+  and is_featured = true;
 
 do $$
 begin
@@ -106,6 +116,18 @@ begin
     alter table public.events
       add constraint events_only_approved_can_be_published check (
         status = 'approved' or not is_published
+      );
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'events_only_published_can_be_featured'
+      and conrelid = 'public.events'::regclass
+  ) then
+    alter table public.events
+      add constraint events_only_published_can_be_featured check (
+        (status = 'approved' and is_published) or not is_featured
       );
   end if;
 
@@ -141,6 +163,9 @@ create index events_published_start_at_idx
   where is_published = true and status = 'approved';
 create index if not exists events_status_created_at_idx
   on public.events (status, created_at desc);
+create index if not exists events_featured_start_at_idx
+  on public.events (start_at)
+  where status = 'approved' and is_published = true and is_featured = true;
 
 create or replace function private.set_calendar_event_updated_at()
 returns trigger
@@ -162,6 +187,10 @@ begin
 
   if new.status <> 'approved' then
     new.is_published = false;
+  end if;
+
+  if new.status <> 'approved' or not new.is_published then
+    new.is_featured = false;
   end if;
 
   return new;

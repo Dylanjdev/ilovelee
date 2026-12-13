@@ -90,6 +90,28 @@ export function assignBusinessSlugs(businesses) {
   })
 }
 
+export function sortBusinessesByFeatured(businesses) {
+  return [...(businesses ?? [])].sort((left, right) => {
+    const featuredDifference = Number(Boolean(right.is_featured)) - Number(Boolean(left.is_featured))
+    if (featuredDifference !== 0) return featuredDifference
+
+    return String(left.name ?? '').localeCompare(String(right.name ?? ''), 'en', {
+      sensitivity: 'base',
+    })
+  })
+}
+
+export function selectHomepageFeaturedBusiness(businesses) {
+  return assignBusinessSlugs(businesses ?? [])
+    .filter((business) => business.status === 'approved' && business.is_featured)
+    .sort((left, right) => (
+      new Date(right.updated_at) - new Date(left.updated_at)
+      || String(left.name ?? '').localeCompare(String(right.name ?? ''), 'en', {
+        sensitivity: 'base',
+      })
+    ))[0] ?? null
+}
+
 export function businessPath(business) {
   return `/directory/${business.slug || createBusinessSlugBase(business)}`
 }

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BUSINESS_CSV_HEADERS, parseBusinessCsv } from '../lib/businessCsv'
-import { assignBusinessSlugs, businessPath, googleMapsBusinessUrl } from '../lib/businessDirectory'
+import {
+  assignBusinessSlugs,
+  businessPath,
+  googleMapsBusinessUrl,
+  sortBusinessesByFeatured,
+} from '../lib/businessDirectory'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import './DineShopPlaces.css'
 
@@ -40,6 +45,7 @@ const businessColumns = [
   'business_email',
   'website_url',
   'logo_path',
+  'is_featured',
   'status',
   'reviewed_at',
   'created_at',
@@ -566,6 +572,7 @@ function BusinessEditor({ business, onCancel, onSaved }) {
     phone: business.phone ?? '',
     business_email: business.business_email ?? '',
     website_url: business.website_url ?? '',
+    is_featured: Boolean(business.is_featured),
     status: business.status,
   }))
   const [logoFile, setLogoFile] = useState(null)
@@ -576,7 +583,11 @@ function BusinessEditor({ business, onCancel, onSaved }) {
   const currentLogoUrl = businessLogoUrl(business.logo_path)
 
   const updateField = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }))
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+      ...(field === 'status' && value !== 'approved' ? { is_featured: false } : {}),
+    }))
   }
 
   const handleSubmit = async (event) => {
@@ -610,6 +621,7 @@ function BusinessEditor({ business, onCancel, onSaved }) {
         business_email: form.business_email.trim() || null,
         website_url: normalizeWebsiteUrl(form.website_url),
         logo_path: uploadedLogoPath ?? (removeLogo ? null : business.logo_path),
+        is_featured: form.status === 'approved' && form.is_featured,
         status: form.status,
       }
 
@@ -772,6 +784,23 @@ function BusinessEditor({ business, onCancel, onSaved }) {
                 <option value={status.id} key={status.id}>{status.label}</option>
               ))}
             </select>
+          </label>
+
+          <label className="field-wide featured-setting">
+            <input
+              type="checkbox"
+              checked={form.is_featured}
+              disabled={form.status !== 'approved'}
+              onChange={(event) => updateField('is_featured', event.target.checked)}
+            />
+            <span>
+              <strong>Featured listing</strong>
+              <small>
+                {form.status === 'approved'
+                  ? 'Give this business a larger highlighted card and place it before standard listings.'
+                  : 'Approve this listing before featuring it.'}
+              </small>
+            </span>
           </label>
         </div>
 
@@ -1037,7 +1066,10 @@ function DirectoryAdminPanel({
                           <h3>{business.name}</h3>
                         </div>
                       </div>
-                      <span className={`status-badge status-${business.status}`}>{business.status}</span>
+                      <div className="review-card-badges">
+                        {business.is_featured && <span className="featured-admin-badge">Featured</span>}
+                        <span className={`status-badge status-${business.status}`}>{business.status}</span>
+                      </div>
                     </div>
                     <p>{business.address}</p>
                     {business.description && <p>{business.description}</p>}
@@ -1102,24 +1134,32 @@ function PublicBusinessCard({ business }) {
   const mapsUrl = googleMapsBusinessUrl(business)
 
   return (
-    <article className="place-card">
-      {logoUrl && (
-        <div className="place-logo-frame">
-          <img src={logoUrl} alt={`${business.name} logo`} loading="lazy" decoding="async" />
+    <article className={`place-card${business.is_featured ? ' is-featured' : ''}`}>
+      {business.is_featured && <span className="place-featured-badge">Featured local business</span>}
+      <div className="place-card-intro">
+        {logoUrl && (
+          <div className="place-logo-frame">
+            <img src={logoUrl} alt={`${business.name} logo`} loading="lazy" decoding="async" />
+          </div>
+        )}
+        {!logoUrl && business.is_featured && (
+          <div className="place-logo-frame place-logo-placeholder" aria-hidden="true">
+            {business.name.charAt(0).toUpperCase()}
+          </div>
+        )}
+        <div>
+          <p className="place-category">{categoryLabel(business.category)}</p>
+          <h2><a className="place-title-link" href={`${detailsPath}/`}>{business.name}</a></h2>
+          {business.description && <p>{business.description}</p>}
+          <a
+            className="place-address-link"
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {business.address}
+          </a>
         </div>
-      )}
-      <div>
-        <p className="place-category">{categoryLabel(business.category)}</p>
-        <h2><a className="place-title-link" href={`${detailsPath}/`}>{business.name}</a></h2>
-        {business.description && <p>{business.description}</p>}
-        <a
-          className="place-address-link"
-          href={mapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {business.address}
-        </a>
       </div>
       <div className="place-meta">
         {business.phone && (
@@ -1177,7 +1217,7 @@ function DineShopPlaces() {
       setBusinesses([])
       setLoadError(error.message)
     } else {
-      setBusinesses(assignBusinessSlugs(data ?? []))
+      setBusinesses(assignBusinessSlugs(sortBusinessesByFeatured(data ?? [])))
     }
     setLoading(false)
   }, [])

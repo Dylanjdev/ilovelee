@@ -11,6 +11,7 @@ const artisanColumns = [
   'phone',
   'artisan_email',
   'website_url',
+  'is_featured',
   'status',
   'created_at',
 ].join(',')
@@ -491,6 +492,23 @@ function ArtisanAdminPanel({
     setUpdatingId(null)
   }
 
+  const updateFeatured = async (artisan, isFeatured) => {
+    setUpdatingId(artisan.id)
+    setNotice('')
+    const { error: updateError } = await supabase
+      .from('artisans')
+      .update({ is_featured: isFeatured })
+      .eq('id', artisan.id)
+
+    if (updateError) {
+      setNotice(`Could not update ${artisan.name}: ${updateError.message}`)
+    } else {
+      setNotice(`${artisan.name} is ${isFeatured ? 'now featured' : 'no longer featured'}.`)
+      await onChanged()
+    }
+    setUpdatingId(null)
+  }
+
   const deleteArtisan = async (artisan) => {
     if (!window.confirm(`Permanently delete ${artisan.name}? This cannot be undone.`)) return
 
@@ -589,7 +607,10 @@ function ArtisanAdminPanel({
                     <p className="artisan-craft">{artisan.craft}</p>
                     <h3>{artisan.name}</h3>
                   </div>
-                  <span className={`artisan-badge status-${artisan.status}`}>{artisan.status}</span>
+                  <div className="artisan-review-badges">
+                    {artisan.is_featured && <span className="artisan-badge featured">Featured</span>}
+                    <span className={`artisan-badge status-${artisan.status}`}>{artisan.status}</span>
+                  </div>
                 </div>
                 <p><strong>Location:</strong> {artisan.location}</p>
                 <p>{artisan.description}</p>
@@ -601,6 +622,16 @@ function ArtisanAdminPanel({
                   </p>
                 )}
                 <div className="artisan-review-actions">
+                  {artisan.status === 'approved' && (
+                    <button
+                      type="button"
+                      className="artisan-button button-featured"
+                      onClick={() => updateFeatured(artisan, !artisan.is_featured)}
+                      disabled={isUpdating}
+                    >
+                      {artisan.is_featured ? 'Remove featured' : 'Feature artisan'}
+                    </button>
+                  )}
                   {artisan.status !== 'approved' && (
                     <button
                       type="button"
@@ -663,11 +694,13 @@ function ArtisanWorkGallery({ artisan, review = false }) {
 
 function PublicArtisanCard({ artisan }) {
   const websiteUrl = safeWebsiteUrl(artisan.website_url)
+  const hasGallery = artisan.artisan_images?.some((image) => image.signed_url)
 
   return (
-    <article className="artisan-card">
+    <article className={`artisan-card${artisan.is_featured ? ' is-featured' : ''}${hasGallery ? ' has-gallery' : ''}`}>
+      {artisan.is_featured && <span className="artisan-featured-label">Featured artisan</span>}
       <ArtisanWorkGallery artisan={artisan} />
-      <div>
+      <div className="artisan-card-copy">
         <p className="artisan-craft">{artisan.craft}</p>
         <h2>{artisan.name}</h2>
         <p>{artisan.description}</p>
@@ -716,7 +749,11 @@ export default function ArtisanDirectory() {
       setArtisans([])
       setLoadError(error.message)
     } else {
-      setArtisans(await addSignedImageUrls(data ?? []))
+      const sortedArtisans = [...(data ?? [])].sort((left, right) => (
+        Number(Boolean(right.is_featured)) - Number(Boolean(left.is_featured))
+        || left.name.localeCompare(right.name)
+      ))
+      setArtisans(await addSignedImageUrls(sortedArtisans))
     }
     setLoading(false)
   }, [])

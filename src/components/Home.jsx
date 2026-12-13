@@ -1,4 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import {
+	PUBLIC_EVENT_COLUMNS,
+	eventDescriptionContent,
+	eventPath,
+	formatEventSchedule,
+	selectHomepageFeaturedEvent,
+} from '../lib/eventDirectory'
+import {
+	businessCategoryLabel,
+	businessPath,
+	selectHomepageFeaturedBusiness,
+} from '../lib/businessDirectory'
 import leecobridge from '../assets/leecobridge.webp'
 import whiterock from '../assets/whiterock-card.webp'
 import sandcaves from '../assets/sandcave-card.webp'
@@ -101,6 +113,18 @@ const destinations = [
 
 const initialDestinationCount = 6
 
+const homepageBusinessColumns = [
+	'id',
+	'name',
+	'category',
+	'description',
+	'address',
+	'logo_path',
+	'is_featured',
+	'status',
+	'updated_at',
+].join(',')
+
 const partnerLogos = [
 	{ image: leeco1, alt: 'Lee County, Virginia', width: 190, height: 190 },
 	{ image: leeco2, alt: 'Pro-Art Association', width: 139, height: 80, href: 'https://www.proartva.org/' },
@@ -156,9 +180,69 @@ function DestinationImage({ image, imageAlt, contain = false }) {
 
 function Home() {
 	const [showMoreDestinations, setShowMoreDestinations] = useState(false)
+	const [featuredEvent, setFeaturedEvent] = useState(null)
+	const [featuredBusiness, setFeaturedBusiness] = useState(null)
 	const visibleDestinations = showMoreDestinations
 		? destinations
 		: destinations.slice(0, initialDestinationCount)
+	const featuredDescription = featuredEvent
+		? eventDescriptionContent(featuredEvent.description).text
+		: ''
+	const featuredDescriptionExcerpt = featuredDescription.length > 190
+		? `${featuredDescription.slice(0, 187).trimEnd()}…`
+		: featuredDescription
+	const featuredBusinessDescription = featuredBusiness?.description ?? ''
+	const featuredBusinessDescriptionExcerpt = featuredBusinessDescription.length > 190
+		? `${featuredBusinessDescription.slice(0, 187).trimEnd()}…`
+		: featuredBusinessDescription
+
+	useEffect(() => {
+		let active = true
+		const now = new Date()
+
+		const loadFeaturedEvent = async () => {
+			const { supabase } = await import('../lib/supabase')
+			if (!active || !supabase) return
+
+			const [eventResult, businessResult] = await Promise.all([
+				supabase
+					.from('events')
+					.select(PUBLIC_EVENT_COLUMNS)
+					.eq('status', 'approved')
+					.eq('is_published', true)
+					.eq('is_featured', true)
+						.order('start_at', { ascending: true }),
+				supabase
+					.from('businesses')
+					.select(homepageBusinessColumns)
+					.eq('status', 'approved')
+					.order('name', { ascending: true }),
+			])
+
+			if (!active) return
+
+			if (!eventResult.error) {
+				setFeaturedEvent(selectHomepageFeaturedEvent(eventResult.data, now))
+			}
+
+			if (!businessResult.error) {
+				const business = selectHomepageFeaturedBusiness(businessResult.data)
+
+				setFeaturedBusiness(business ? {
+					...business,
+					logo_url: business.logo_path
+						? supabase.storage.from('business-logos').getPublicUrl(business.logo_path).data.publicUrl
+						: null,
+				} : null)
+			}
+		}
+
+		loadFeaturedEvent()
+
+		return () => {
+			active = false
+		}
+	}, [])
 
 	return (
 		<div className="home-page">
@@ -203,6 +287,61 @@ function Home() {
 					</div>
 				</div>
 			</section>
+
+			{(featuredEvent || featuredBusiness) && (
+				<section className="featured-event-banner" aria-label="Featured Lee County event and business">
+					<div className={`section-shell featured-home-promotions${featuredEvent && featuredBusiness ? ' has-two' : ''}`}>
+						{featuredEvent && (
+							<article className="featured-event-inner">
+								<div className="featured-event-label">
+									<span>Featured event</span>
+									<strong>{featuredEvent.category}</strong>
+								</div>
+								<div className="featured-event-copy">
+									<h2 id="featured-event-title">{featuredEvent.title}</h2>
+									<p className="featured-event-schedule">{formatEventSchedule(featuredEvent)}</p>
+									{featuredEvent.location_name && <p>{featuredEvent.location_name}</p>}
+									{featuredDescriptionExcerpt && <p>{featuredDescriptionExcerpt}</p>}
+								</div>
+								<div className="featured-event-actions">
+									<a href={`${eventPath(featuredEvent)}/`}>View event</a>
+									<a href="/calendar/">All events</a>
+								</div>
+							</article>
+						)}
+
+						{featuredBusiness && (
+							<article className="featured-event-inner featured-business-inner">
+								<div className="featured-event-label featured-business-label">
+									<span>Featured business</span>
+									{featuredBusiness.logo_url ? (
+										<img
+											src={featuredBusiness.logo_url}
+											alt={`${featuredBusiness.name} logo`}
+											width="180"
+											height="74"
+											loading="lazy"
+											decoding="async"
+										/>
+									) : (
+										<strong>{businessCategoryLabel(featuredBusiness.category)}</strong>
+									)}
+								</div>
+								<div className="featured-event-copy">
+									<h2>{featuredBusiness.name}</h2>
+									<p className="featured-event-schedule">{businessCategoryLabel(featuredBusiness.category)}</p>
+									<p>{featuredBusiness.address}</p>
+									{featuredBusinessDescriptionExcerpt && <p>{featuredBusinessDescriptionExcerpt}</p>}
+								</div>
+								<div className="featured-event-actions">
+									<a href={`${businessPath(featuredBusiness)}/`}>View business</a>
+									<a href="/directory/">All businesses</a>
+								</div>
+							</article>
+						)}
+					</div>
+				</section>
+			)}
 
 			<section className="quick-strip reveal" aria-label="Key highlights">
 				<p><span>01</span> White Rocks</p>

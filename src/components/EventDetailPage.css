@@ -43,6 +43,24 @@
   text-transform: uppercase;
 }
 
+.event-detail-heading-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.event-detail-featured {
+  padding: 0.28rem 0.5rem;
+  color: #62470b;
+  background: #f5dd98;
+  border: 1px solid #d6bb67;
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .event-detail-hero h1,
 .event-detail-message h1 {
   max-width: 22ch;

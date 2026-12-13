@@ -17,6 +17,7 @@ export const PUBLIC_EVENT_COLUMNS = [
   'is_recurring',
   'recurrence_text',
   'is_published',
+  'is_featured',
   'status',
   'updated_at',
 ].join(',')
@@ -140,6 +141,36 @@ export function eventSchemaEndDate(event) {
 export function eventHasEnded(event, now = new Date()) {
   const comparisonDate = event.end_at || event.start_at
   return comparisonDate ? new Date(comparisonDate) < now : false
+}
+
+function eventEndedBeforeToday(event, now = new Date()) {
+  const comparisonDate = event.end_at || event.start_at
+  return comparisonDate ? eventDateKey(comparisonDate) < eventDateKey(now) : false
+}
+
+export function sortEventsFeaturedFirst(events) {
+  return [...(events ?? [])].sort((left, right) => {
+    const featuredDifference = Number(Boolean(right.is_featured)) - Number(Boolean(left.is_featured))
+    if (featuredDifference) return featuredDifference
+
+    return new Date(left.start_at) - new Date(right.start_at)
+  })
+}
+
+export function selectHomepageFeaturedEvent(events, now = new Date()) {
+  return [...(events ?? [])]
+    .filter((event) => (
+      event.is_featured
+      && event.is_published
+      && event.status === 'approved'
+      && !eventEndedBeforeToday(event, now)
+    ))
+    .sort((left, right) => {
+      const endedDifference = Number(eventHasEnded(left, now)) - Number(eventHasEnded(right, now))
+      if (endedDifference) return endedDifference
+
+      return new Date(left.start_at) - new Date(right.start_at)
+    })[0] ?? null
 }
 
 export function safeEventWebsiteUrl(value) {

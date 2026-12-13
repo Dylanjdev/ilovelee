@@ -517,6 +517,33 @@
   background: #fff0f1;
 }
 
+.artisan-review-badges {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.artisan-badge.featured {
+  color: #62470b;
+  background: #f5dd98;
+  border: 1px solid #d6bb67;
+}
+
+.artisan-button.button-featured {
+  color: #5f450b;
+  background: #f5dd98;
+  border-color: #d6bb67;
+}
+
+.artisan-button.button-featured:hover,
+.artisan-button.button-featured:focus-visible {
+  color: #ffffff;
+  background: #76580f;
+  border-color: #76580f;
+}
+
 .artisan-submitter {
   padding: 0.7rem;
   background: #fff8ea;
@@ -582,6 +609,54 @@
   border: 1px solid var(--line);
   box-shadow: 0 14px 32px rgba(31, 37, 48, 0.06);
   transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s var(--ease-out);
+}
+
+.artisan-card.is-featured {
+  grid-column: span 2;
+  position: relative;
+  min-height: 330px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(217, 180, 95, 0.25), transparent 38%),
+    linear-gradient(145deg, #ffffff, #fffaf0);
+  border-color: #d5bd78;
+  box-shadow: 0 20px 46px rgba(70, 52, 17, 0.12);
+}
+
+.artisan-card.is-featured.has-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-content: start;
+  justify-content: stretch;
+}
+
+.artisan-featured-label {
+  width: fit-content;
+  padding: 0.34rem 0.55rem;
+  color: #5d430b;
+  background: #f3d98e;
+  border: 1px solid #d5b65a;
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.artisan-card.is-featured.has-gallery .artisan-featured-label {
+  grid-column: 1 / -1;
+}
+
+.artisan-card.is-featured.has-gallery .artisan-gallery {
+  grid-column: 1;
+  grid-row: 2 / span 2;
+}
+
+.artisan-card.is-featured.has-gallery .artisan-card-copy,
+.artisan-card.is-featured.has-gallery .artisan-links {
+  grid-column: 2;
+}
+
+.artisan-card.is-featured h2 {
+  font-size: clamp(1.55rem, 2.8vw, 2.1rem);
 }
 
 .artisan-card:hover,
@@ -671,6 +746,18 @@
   .artisan-form-grid,
   .artisan-login {
     grid-template-columns: 1fr;
+  }
+
+  .artisan-card.is-featured {
+    grid-column: auto;
+  }
+
+  .artisan-card.is-featured.has-gallery {
+    display: flex;
+  }
+
+  .artisan-review-badges {
+    justify-content: flex-start;
   }
 
   .artisan-login > div:first-child,

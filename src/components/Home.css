@@ -233,6 +233,129 @@
   backdrop-filter: blur(8px);
 }
 
+.featured-event-banner {
+  position: relative;
+  padding: 1.15rem 0;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 12% 15%, rgba(243, 210, 138, 0.2), transparent 30%),
+    linear-gradient(120deg, #6f1725 0%, #8f1d2c 48%, #243b2d 100%);
+  border-top: 1px solid rgba(243, 210, 138, 0.34);
+  border-bottom: 1px solid rgba(23, 34, 27, 0.32);
+  box-shadow: 0 14px 35px rgba(31, 37, 48, 0.14);
+}
+
+.featured-home-promotions {
+  display: grid;
+  gap: 1rem;
+}
+
+.featured-home-promotions.has-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.featured-event-inner {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.32fr) minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  align-items: center;
+  min-width: 0;
+  padding: 1rem;
+  background: rgba(16, 27, 20, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.featured-event-label {
+  display: grid;
+  align-content: center;
+  min-height: 112px;
+  padding: 1rem;
+  color: #222a24;
+  background: #f3d28a;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 8px 8px 0 rgba(23, 34, 27, 0.2);
+}
+
+.featured-event-label span {
+  font-size: 0.7rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.featured-event-label strong {
+  margin-top: 0.35rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+
+.featured-business-label img {
+  display: block;
+  width: 100%;
+  height: 74px;
+  margin-top: 0.45rem;
+  padding: 0.35rem;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.featured-event-copy h2 {
+  margin: 0;
+  color: #ffffff;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.55rem, 3vw, 2.35rem);
+  line-height: 1.08;
+}
+
+.featured-event-copy p {
+  max-width: 70ch;
+  margin: 0.4rem 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.featured-event-copy .featured-event-schedule {
+  color: #f7dfa8;
+  font-weight: 800;
+}
+
+.featured-event-actions {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.featured-event-actions a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 0.85rem;
+  color: #202921;
+  background: #f3d28a;
+  border: 1px solid #f3d28a;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.featured-event-actions a:last-child {
+  color: #ffffff;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.featured-event-actions a:hover {
+  color: #ffffff;
+  background: #17221b;
+  border-color: #17221b;
+  transform: translateY(-2px);
+}
+
 .quick-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -830,6 +953,7 @@ a.partner-badge:focus-visible {
 }
 
 .hero-cta a:focus-visible,
+.featured-event-actions a:focus-visible,
 .brochure-download:focus-visible,
 .dest-map-link:focus-visible,
 .dest-view-more button:focus-visible,
@@ -863,6 +987,18 @@ a.partner-badge:focus-visible {
   }
 
   .quick-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .featured-home-promotions.has-two {
+    grid-template-columns: 1fr;
+  }
+
+  .featured-event-inner {
+    grid-template-columns: minmax(135px, 0.36fr) minmax(0, 1fr);
+  }
+
+  .featured-event-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -941,6 +1077,25 @@ a.partner-badge:focus-visible {
     max-width: 100%;
     font-size: clamp(3.25rem, 16vw, 4.5rem);
     line-height: 0.95;
+  }
+
+  .featured-event-banner {
+    padding: 0.85rem 0;
+  }
+
+  .featured-event-inner {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .featured-event-label {
+    min-height: 0;
+    padding: 0.7rem 0.85rem;
+    box-shadow: 5px 5px 0 rgba(23, 34, 27, 0.2);
+  }
+
+  .featured-event-actions {
+    grid-template-columns: 1fr;
   }
 
   .hero-content p {

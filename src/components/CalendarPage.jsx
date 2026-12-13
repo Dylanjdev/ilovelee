@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   completeInitialAuthCallback,
   calendarFeedUrl,
@@ -11,7 +11,7 @@ import {
   toWebcalUrl,
 } from '../lib/calendarSubscription'
 import { EVENT_CSV_HEADERS, parseEventCsv } from '../lib/eventCsv'
-import { eventPath } from '../lib/eventDirectory'
+import { eventPath, sortEventsFeaturedFirst } from '../lib/eventDirectory'
 import EventDescription from './EventDescription'
 import './CalendarPage.css'
 
@@ -48,6 +48,7 @@ const EVENT_COLUMNS = [
   'is_recurring',
   'recurrence_text',
   'is_published',
+  'is_featured',
   'status',
   'reviewed_at',
   'created_at',
@@ -159,6 +160,7 @@ function blankEvent(date = localDateKey(new Date())) {
     is_recurring: false,
     recurrence_text: '',
     is_published: true,
+    is_featured: false,
     status: 'approved',
   }
 }
@@ -182,6 +184,7 @@ function eventToForm(event) {
     is_recurring: Boolean(event.is_recurring),
     recurrence_text: event.recurrence_text ?? '',
     is_published: Boolean(event.is_published),
+    is_featured: Boolean(event.is_featured),
     status: event.status ?? 'approved',
   }
 }
@@ -203,6 +206,7 @@ function eventPayload(form) {
     is_recurring: Boolean(form.is_recurring),
     recurrence_text: form.is_recurring ? form.recurrence_text.trim() || null : null,
     is_published: form.status === 'approved' && form.is_published,
+    is_featured: form.status === 'approved' && form.is_published && form.is_featured,
     status: form.status,
   }
 }
@@ -467,6 +471,23 @@ function EventInformationFields({ form, updateField, showReviewControls = false 
               {form.status === 'approved'
                 ? 'Published and visible to visitors'
                 : 'Approve this event before publishing'}
+            </span>
+          </label>
+
+          <label className="event-check-field event-featured-setting field-wide">
+            <input
+              type="checkbox"
+              checked={form.is_featured}
+              disabled={form.status !== 'approved' || !form.is_published}
+              onChange={(event) => updateField('is_featured', event.target.checked)}
+            />
+            <span>
+              <strong>Featured event</strong>
+              <small>
+                {form.status === 'approved' && form.is_published
+                  ? 'Show this event with featured badges and in the homepage event banner.'
+                  : 'Approve and publish this event before featuring it.'}
+              </small>
             </span>
           </label>
         </>
@@ -780,7 +801,7 @@ function EventSubmissionForm({ initialDate, onCancel, onSubmitted }) {
   )
 }
 
-function EventForm({ event, initialDate, onCancel, onSaved }) {
+function EventForm({ event, initialDate, onCancel, onSaved, editorRef }) {
   const [form, setForm] = useState(() => (event ? eventToForm(event) : blankEvent(initialDate)))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -789,7 +810,10 @@ function EventForm({ event, initialDate, onCancel, onSaved }) {
     setForm((current) => ({
       ...current,
       [field]: value,
-      ...(field === 'status' && value !== 'approved' ? { is_published: false } : {}),
+      ...(field === 'status' && value !== 'approved'
+        ? { is_published: false, is_featured: false }
+        : {}),
+      ...(field === 'is_published' && !value ? { is_featured: false } : {}),
       ...(field === 'is_recurring' && !value ? { recurrence_text: '' } : {}),
     }))
   }
@@ -821,7 +845,12 @@ function EventForm({ event, initialDate, onCancel, onSaved }) {
   }
 
   return (
-    <section className="event-editor" aria-labelledby="event-editor-title">
+    <section
+      ref={editorRef}
+      className="event-editor"
+      aria-labelledby="event-editor-title"
+      tabIndex="-1"
+    >
       <div className="event-editor-heading">
         <div>
           <p className="calendar-eyebrow">Calendar editor</p>
@@ -933,7 +962,10 @@ function EventReviewQueue({ events, loading, error, warning, onEdit, onStatusCha
                     <p className="event-category">{event.category}</p>
                     <h3>{event.title}</h3>
                   </div>
-                  <span className={`event-status-badge status-${event.status}`}>{event.status}</span>
+                  <div className="event-review-badges">
+                    {event.is_featured && <span className="event-featured-badge">Featured</span>}
+                    <span className={`event-status-badge status-${event.status}`}>{event.status}</span>
+                  </div>
                 </div>
                 <p className="event-schedule">{formatEventSchedule(event)}</p>
                 {event.location_name && <p><strong>{event.location_name}</strong></p>}
@@ -1214,12 +1246,15 @@ function EventDetails({ event, isAdmin, onEdit, onDelete }) {
   const websiteUrl = safeWebsiteUrl(event.website_url)
 
   return (
-    <article className={`calendar-event-card${event.is_published ? '' : ' is-draft'}`}>
+    <article className={`calendar-event-card${event.is_published ? '' : ' is-draft'}${event.is_featured ? ' is-featured' : ''}`}>
       <div className="event-card-topline">
         <span className="event-category">
           {event.category}{event.is_recurring ? ' · Recurring' : ''}
         </span>
-        {!event.is_published && <span className="event-draft-badge">Draft</span>}
+        <span className="event-card-badges">
+          {event.is_featured && <span className="event-featured-badge">Featured</span>}
+          {!event.is_published && <span className="event-draft-badge">Draft</span>}
+        </span>
       </div>
       <h3><a href={`${eventPath(event)}/`}>{event.title}</a></h3>
       <p className="event-schedule">{formatEventSchedule(event)}</p>
@@ -1262,6 +1297,7 @@ function UpcomingEventItem({ event, hidden }) {
         <span className="upcoming-event-meta">
           {event.category}
           {event.is_recurring && <span> · Recurring</span>}
+          {event.is_featured && <span className="upcoming-featured-label">Featured</span>}
           {!event.is_published && <span className="upcoming-draft-label">Draft</span>}
         </span>
         <strong>{event.title}</strong>
@@ -1387,6 +1423,7 @@ function CalendarPage() {
   const [reviewError, setReviewError] = useState('')
   const [reviewWarning, setReviewWarning] = useState('')
   const [notice, setNotice] = useState('')
+  const eventEditorRef = useRef(null)
   const isAdmin = Boolean(session?.user && adminUserId === session.user.id)
   const accessLoading = Boolean(session?.user && accessCheckedFor !== session.user.id)
   const passwordModalOpen = Boolean(
@@ -1452,7 +1489,7 @@ function CalendarPage() {
       setUpcomingError(error.message)
       setUpcomingEvents([])
     } else {
-      setUpcomingEvents(data ?? [])
+      setUpcomingEvents(sortEventsFeaturedFirst(data))
     }
     setUpcomingLoading(false)
   }, [isAdmin, upcomingStart])
@@ -1631,6 +1668,17 @@ function CalendarPage() {
     return () => window.clearTimeout(loadTimer)
   }, [adminOpen, isAdmin, loadReviewEvents])
 
+  useEffect(() => {
+    if (!isAdmin || (!creatingEvent && !editingEvent)) return undefined
+
+    const animationFrame = window.requestAnimationFrame(() => {
+      eventEditorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      eventEditorRef.current?.focus({ preventScroll: true })
+    })
+
+    return () => window.cancelAnimationFrame(animationFrame)
+  }, [creatingEvent, editingEvent, isAdmin])
+
   const eventsByDate = useMemo(() => {
     const grouped = new Map()
     const firstVisibleKey = localDateKey(calendarDays[0])
@@ -1650,6 +1698,11 @@ function CalendarPage() {
         cursor.setDate(cursor.getDate() + 1)
       }
     })
+
+    grouped.forEach((dateEvents, key) => {
+      grouped.set(key, sortEventsFeaturedFirst(dateEvents))
+    })
+
     return grouped
   }, [calendarDays, events])
 
@@ -1881,6 +1934,19 @@ function CalendarPage() {
               >
                 Add event
               </button>
+              {(creatingEvent || editingEvent) && (
+                <EventForm
+                  key={editingEvent?.id ?? 'new-event'}
+                  event={editingEvent}
+                  initialDate={selectedDate}
+                  editorRef={eventEditorRef}
+                  onCancel={() => {
+                    setEditingEvent(null)
+                    setCreatingEvent(false)
+                  }}
+                  onSaved={handleSaved}
+                />
+              )}
               <EventReviewQueue
                 events={reviewEvents}
                 loading={reviewLoading}
@@ -1919,19 +1985,6 @@ function CalendarPage() {
         </div>
       )}
 
-      {isAdmin && (creatingEvent || editingEvent) && (
-        <EventForm
-          key={editingEvent?.id ?? 'new-event'}
-          event={editingEvent}
-          initialDate={selectedDate}
-          onCancel={() => {
-            setEditingEvent(null)
-            setCreatingEvent(false)
-          }}
-          onSaved={handleSaved}
-        />
-      )}
-
       <div className="calendar-toolbar">
         <div className="month-navigation">
           <button type="button" className="month-arrow" onClick={() => changeMonth(-1)} aria-label="Previous month">‹</button>
@@ -1961,6 +2014,7 @@ function CalendarPage() {
               const isOutsideMonth = date.getMonth() !== month.getMonth()
               const isToday = key === localDateKey(today)
               const isSelected = key === selectedDate
+              const featuredEventCount = dayEvents.filter((event) => event.is_featured).length
 
               return (
                 <button
@@ -1970,16 +2024,21 @@ function CalendarPage() {
                     isOutsideMonth ? 'is-outside' : '',
                     isToday ? 'is-today' : '',
                     isSelected ? 'is-selected' : '',
+                    featuredEventCount ? 'has-featured' : '',
                   ].filter(Boolean).join(' ')}
                   key={key}
-                  aria-label={`${selectedDateFormatter.format(date)}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}`}
+                  aria-label={`${selectedDateFormatter.format(date)}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}${featuredEventCount ? `, ${featuredEventCount} featured` : ''}`}
                   aria-pressed={isSelected}
                   onClick={() => setSelectedDate(key)}
                 >
                   <span className="day-number">{date.getDate()}</span>
                   <span className="day-event-list">
                     {dayEvents.slice(0, 2).map((event) => (
-                      <span className={`day-event${event.is_published ? '' : ' is-draft'}`} key={event.id}>
+                      <span
+                        className={`day-event${event.is_published ? '' : ' is-draft'}${event.is_featured ? ' is-featured' : ''}`}
+                        key={event.id}
+                      >
+                        {event.is_featured ? '★ ' : ''}
                         {event.all_day ? event.title : `${eventTimeFormatter.format(new Date(event.start_at))} ${event.title}`}
                       </span>
                     ))}

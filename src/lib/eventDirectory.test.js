@@ -10,6 +10,8 @@ import {
   eventSchemaEndDate,
   eventSchemaStartDate,
   formatEventSchedule,
+  selectHomepageFeaturedEvent,
+  sortEventsFeaturedFirst,
 } from './eventDirectory.js'
 
 const event = {
@@ -85,4 +87,97 @@ test('all-day event schema uses date-only values', () => {
 test('ended events remain renderable until their database record is removed', () => {
   assert.equal(eventHasEnded(event, new Date('2026-11-08T02:00:00Z')), true)
   assert.equal(eventHasEnded(event, new Date('2026-11-07T20:00:00Z')), false)
+})
+
+test('homepage promotion chooses the next approved published featured event', () => {
+  const now = new Date('2026-11-01T12:00:00Z')
+  const candidates = [
+    {
+      ...event,
+      id: '00000000-0000-4000-8000-000000000001',
+      title: 'Later featured event',
+      start_at: '2026-11-10T18:00:00Z',
+      end_at: '2026-11-10T20:00:00Z',
+      is_featured: true,
+      is_published: true,
+      status: 'approved',
+    },
+    {
+      ...event,
+      id: '00000000-0000-4000-8000-000000000002',
+      title: 'Next featured event',
+      start_at: '2026-11-05T18:00:00Z',
+      end_at: '2026-11-05T20:00:00Z',
+      is_featured: true,
+      is_published: true,
+      status: 'approved',
+    },
+    {
+      ...event,
+      id: '00000000-0000-4000-8000-000000000003',
+      title: 'Unpublished event',
+      start_at: '2026-11-03T18:00:00Z',
+      end_at: '2026-11-03T20:00:00Z',
+      is_featured: true,
+      is_published: false,
+      status: 'approved',
+    },
+  ]
+
+  assert.equal(selectHomepageFeaturedEvent(candidates, now)?.title, 'Next featured event')
+})
+
+test('homepage promotion keeps a featured event visible through its Eastern event day', () => {
+  const featuredEvent = {
+    ...event,
+    start_at: '2026-12-12T15:00:00Z',
+    end_at: '2026-12-12T17:00:00Z',
+    is_featured: true,
+    is_published: true,
+    status: 'approved',
+  }
+
+  assert.equal(
+    selectHomepageFeaturedEvent([featuredEvent], new Date('2026-12-13T04:30:00Z'))?.id,
+    featuredEvent.id,
+  )
+  assert.equal(
+    selectHomepageFeaturedEvent([featuredEvent], new Date('2026-12-13T05:01:00Z')),
+    null,
+  )
+})
+
+test('active featured events outrank ended events from the same day', () => {
+  const now = new Date('2026-12-12T20:00:00Z')
+  const endedToday = {
+    ...event,
+    title: 'Ended today',
+    start_at: '2026-12-12T15:00:00Z',
+    end_at: '2026-12-12T17:00:00Z',
+    is_featured: true,
+    is_published: true,
+    status: 'approved',
+  }
+  const upcoming = {
+    ...endedToday,
+    id: '00000000-0000-4000-8000-000000000004',
+    title: 'Still upcoming',
+    start_at: '2026-12-12T23:00:00Z',
+    end_at: '2026-12-13T01:00:00Z',
+  }
+
+  assert.equal(selectHomepageFeaturedEvent([endedToday, upcoming], now)?.title, 'Still upcoming')
+})
+
+test('featured events sort ahead of standard events while retaining date order', () => {
+  const events = [
+    { title: 'Standard first', start_at: '2026-12-12T15:00:00Z', is_featured: false },
+    { title: 'Featured later', start_at: '2026-12-13T15:00:00Z', is_featured: true },
+    { title: 'Featured sooner', start_at: '2026-12-12T18:00:00Z', is_featured: true },
+  ]
+
+  assert.deepEqual(
+    sortEventsFeaturedFirst(events).map(({ title }) => title),
+    ['Featured sooner', 'Featured later', 'Standard first'],
+  )
 })

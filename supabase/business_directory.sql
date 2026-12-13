@@ -33,16 +33,21 @@ create table if not exists public.businesses (
     logo_path is null
     or logo_path ~ '^[0-9a-f-]{36}/logo-[0-9A-Za-z-]+[.](png|jpg|jpeg|webp)$'
   ),
+  is_featured boolean not null default false,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   reviewed_at timestamptz,
   reviewed_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint businesses_only_approved_can_be_featured check (
+    status = 'approved' or not is_featured
+  )
 );
 
 -- Keep this file rerunnable for projects that installed the directory before logo support.
 alter table public.businesses
-  add column if not exists logo_path text;
+  add column if not exists logo_path text,
+  add column if not exists is_featured boolean not null default false;
 
 do $$
 begin
@@ -56,6 +61,18 @@ begin
       add constraint businesses_logo_path_check check (
         logo_path is null
         or logo_path ~ '^[0-9a-f-]{36}/logo-[0-9A-Za-z-]+[.](png|jpg|jpeg|webp)$'
+      );
+  end if;
+
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'businesses_only_approved_can_be_featured'
+      and conrelid = 'public.businesses'::regclass
+  ) then
+    alter table public.businesses
+      add constraint businesses_only_approved_can_be_featured check (
+        status = 'approved' or not is_featured
       );
   end if;
 end;
@@ -75,6 +92,9 @@ create index if not exists businesses_status_name_idx
   on public.businesses (status, name);
 create index if not exists businesses_status_category_name_idx
   on public.businesses (status, category, name);
+create index if not exists businesses_featured_name_idx
+  on public.businesses (name)
+  where status = 'approved' and is_featured = true;
 
 -- No business rows are seeded here. The directory displays only records stored in Supabase.
 
@@ -104,6 +124,10 @@ begin
       new.reviewed_at = null;
       new.reviewed_by = null;
     end if;
+  end if;
+
+  if new.status <> 'approved' then
+    new.is_featured = false;
   end if;
 
   return new;

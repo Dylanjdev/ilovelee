@@ -8,6 +8,8 @@ import {
   createBusinessSlugBase,
   extractBusinessLocality,
   parseBusinessAddress,
+  selectHomepageFeaturedBusiness,
+  sortBusinessesByFeatured,
 } from './businessDirectory.js'
 
 test('business slugs combine the name and Lee County community', () => {
@@ -28,6 +30,51 @@ test('duplicate business slugs receive deterministic record suffixes', () => {
 
   assert.equal(businesses[0].slug, 'mountain-market-jonesville-aaaaaaaa')
   assert.equal(businesses[1].slug, 'mountain-market-jonesville-bbbbbbbb')
+})
+
+test('featured businesses sort before standard listings while names stay alphabetical', () => {
+  const businesses = sortBusinessesByFeatured([
+    { name: 'Zion Market', is_featured: false },
+    { name: 'Blue Ridge Studio', is_featured: true },
+    { name: 'Appalachian Cafe', is_featured: true },
+    { name: 'Cumberland Shop', is_featured: false },
+  ])
+
+  assert.deepEqual(
+    businesses.map((business) => business.name),
+    ['Appalachian Cafe', 'Blue Ridge Studio', 'Cumberland Shop', 'Zion Market'],
+  )
+})
+
+test('homepage promotion chooses the most recently updated approved featured business', () => {
+  const business = selectHomepageFeaturedBusiness([
+    {
+      id: '1',
+      name: 'Older Featured Shop',
+      address: 'Jonesville, VA 24263',
+      status: 'approved',
+      is_featured: true,
+      updated_at: '2026-11-01T12:00:00Z',
+    },
+    {
+      id: '2',
+      name: 'Newest Featured Shop',
+      address: 'Pennington Gap, VA 24277',
+      status: 'approved',
+      is_featured: true,
+      updated_at: '2026-12-01T12:00:00Z',
+    },
+    {
+      id: '3',
+      name: 'Pending Featured Shop',
+      address: 'Ewing, VA 24248',
+      status: 'pending',
+      is_featured: true,
+      updated_at: '2026-12-10T12:00:00Z',
+    },
+  ])
+
+  assert.equal(business?.name, 'Newest Featured Shop')
 })
 
 test('business routes and metadata are search-friendly', () => {

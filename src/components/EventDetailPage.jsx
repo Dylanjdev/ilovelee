@@ -47,7 +47,7 @@ function EventDetailPage({ eventId }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!supabase || event?.id === eventId) return undefined
+    if (!supabase) return undefined
 
     let active = true
 
@@ -62,9 +62,12 @@ function EventDetailPage({ eventId }) {
         if (!active) return
 
         if (loadError) {
-          setError(loadError.message)
-          setEvent(null)
+          if (!embeddedEvent) {
+            setError(loadError.message)
+            setEvent(null)
+          }
         } else {
+          setError('')
           setEvent(data ?? null)
         }
         setLoading(false)
@@ -73,7 +76,7 @@ function EventDetailPage({ eventId }) {
     return () => {
       active = false
     }
-  }, [event?.id, eventId])
+  }, [embeddedEvent, eventId])
 
   useEffect(() => {
     if (event) {
@@ -150,7 +153,10 @@ function EventDetailPage({ eventId }) {
         </nav>
 
         <header className="event-detail-hero">
-          <p className="event-detail-eyebrow">{event.category || 'Lee County Event'}</p>
+          <div className="event-detail-heading-meta">
+            <p className="event-detail-eyebrow">{event.category || 'Lee County Event'}</p>
+            {event.is_featured && <span className="event-detail-featured">Featured event</span>}
+          </div>
           <h1>{event.title}</h1>
           <p className="event-detail-schedule">{formatEventSchedule(event)}</p>
           {event.is_recurring && (

@@ -28,12 +28,35 @@ create table if not exists public.artisans (
     website_url is null
     or (char_length(website_url) <= 500 and website_url ~* '^https?://[^[:space:]]+$')
   ),
+  is_featured boolean not null default false,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   reviewed_at timestamptz,
   reviewed_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint artisans_only_approved_can_be_featured check (
+    status = 'approved' or not is_featured
+  )
 );
+
+alter table public.artisans
+  add column if not exists is_featured boolean not null default false;
+
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conname = 'artisans_only_approved_can_be_featured'
+      and conrelid = 'public.artisans'::regclass
+  ) then
+    alter table public.artisans
+      add constraint artisans_only_approved_can_be_featured check (
+        status = 'approved' or not is_featured
+      );
+  end if;
+end;
+$$;
 
 -- Submitter contact information is private and is never selected with public profiles.
 create table if not exists public.artisan_submission_contacts (
@@ -61,6 +84,9 @@ create index if not exists artisans_status_name_idx
   on public.artisans (status, name);
 create index if not exists artisans_status_created_at_idx
   on public.artisans (status, created_at desc);
+create index if not exists artisans_featured_name_idx
+  on public.artisans (name)
+  where status = 'approved' and is_featured = true;
 create index if not exists artisan_images_artisan_sort_idx
   on public.artisan_images (artisan_id, sort_order);
 
@@ -82,6 +108,10 @@ begin
       new.reviewed_at = null;
       new.reviewed_by = null;
     end if;
+  end if;
+
+  if new.status <> 'approved' then
+    new.is_featured = false;
   end if;
 
   return new;
