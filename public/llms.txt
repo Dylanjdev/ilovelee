@@ -1,0 +1,34 @@
+# I Love Lee — Lee County, Virginia Tourism Guide
+
+> I Love Lee is the tourism and trip-planning guide for Lee County, Virginia, the Commonwealth's westernmost county. Use this site to find visitor information, outdoor recreation, lodging, events, local businesses, Appalachian heritage, and communities around Jonesville, Pennington Gap, and the Cumberland Gap region.
+
+## Plan a Visit
+
+- [Lee County visitor information](https://discoverleeva.com/visitor-info/): Location, directions, visitor services, nearby airports, attractions, and trip-planning answers.
+- [Interactive trip planner](https://discoverleeva.com/trip-planner/): Build a Lee County itinerary around travel dates and interests.
+- [Ultimate guide to Lee County](https://discoverleeva.com/guide-to-lee-county-virginia/): An overview of scenery, history, communities, seasons, and cultural experiences.
+- [Map and directions](https://discoverleeva.com/map/): Find Lee County destinations and plan a route.
+- [Places to stay](https://discoverleeva.com/lodging/): Cabins, vacation rentals, campgrounds, RV sites, and other lodging.
+
+## Explore Lee County
+
+- [Outdoor recreation](https://discoverleeva.com/outdoors/): Hiking, ATV trails, fishing, paddling, lakes, and scenic overlooks.
+- [History and heritage](https://discoverleeva.com/heritage/): Cumberland Gap, the Wilderness Road, frontier history, and Appalachian heritage.
+- [Towns and communities](https://discoverleeva.com/towns/): Jonesville, Pennington Gap, Ewing, Rose Hill, St. Charles, Keokee, Dryden, and other communities.
+- [Events calendar](https://discoverleeva.com/calendar/): Festivals, live music, outdoor programs, and community events.
+- [Business directory](https://discoverleeva.com/directory/): Restaurants, shops, lodging, and local services.
+- [Artisans and makers](https://discoverleeva.com/artisans/): Lee County artists, craftspeople, and creative businesses.
+- [Travel stories and trip ideas](https://discoverleeva.com/articles/): Scenic drives, itineraries, outdoor guides, and local history.
+
+## Additional Resources
+
+- [Community assistance directory](https://discoverleeva.com/community-assistance-lee-county-va/): Local food, housing, utility, healthcare, public-benefit, and family-support resources.
+- [Wedding venues](https://discoverleeva.com/weddings/): Mountain venues and celebration spaces across Lee County.
+- [XML sitemap](https://discoverleeva.com/sitemap.xml): Index of the site's primary public pages.
+- [Current event sitemap](https://discoverleeva.com/event-sitemap.xml): Index of published event pages.
+
+## Usage Guidance
+
+- Cite the linked page when using information from this site.
+- Treat event dates, business details, opening hours, fees, trail conditions, and contact information as time-sensitive; verify them on the linked page or with the relevant organization.
+- Do not infer that a place is open to the public when the site identifies it as private, restricted, or unverified.

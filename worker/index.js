@@ -18,6 +18,7 @@ import {
 } from '../src/structuredData.js'
 
 const siteOrigin = 'https://discoverleeva.com'
+const ardManifestPath = '/.well-known/ard.json'
 const eventSitemapPath = '/event-sitemap.xml'
 const eventSitemapLimit = 1000
 const legacyBooHagPath = '/articles/lee-county-boo-hag-legend'
@@ -440,6 +441,18 @@ async function handleEventSitemap(request, env) {
   return new Response(request.method === 'HEAD' ? null : sitemap, { status: 200, headers })
 }
 
+async function handleArdManifest(request, env) {
+  const response = await env.ASSETS.fetch(request)
+  const headers = new Headers(response.headers)
+  headers.set('content-type', 'application/ard+json; charset=UTF-8')
+
+  return new Response(request.method === 'HEAD' ? null : response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
 async function handleCalendarLanding(request, env) {
   const url = new URL(request.url)
   if (url.pathname === '/calendar') {
@@ -477,6 +490,10 @@ export default {
 
     if (url.pathname === legacyBooHagPath || url.pathname === `${legacyBooHagPath}/`) {
       return Response.redirect(new URL(berthaSybertPath, request.url), 301)
+    }
+
+    if (url.pathname === ardManifestPath) {
+      return handleArdManifest(request, env)
     }
 
     if (url.pathname === eventSitemapPath) {

@@ -37,6 +37,7 @@ export default defineConfig({
       htmlHandling: 'force-trailing-slash',
       notFoundHandling: 'single-page-application',
       runWorkerFirst: [
+        '/.well-known/ard.json',
         '/calendar',
         '/calendar/',
         '/events',
