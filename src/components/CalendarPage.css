@@ -807,14 +807,6 @@
   margin-top: 0.85rem;
 }
 
-.event-honeypot {
-  position: absolute;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-
 .event-review-queue {
   margin-top: 1.25rem;
   padding-top: 1.25rem;

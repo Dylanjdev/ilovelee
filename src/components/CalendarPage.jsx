@@ -514,7 +514,6 @@ function EventSubmissionForm({ initialDate, isAdmin = false, onCancel, onSubmitt
   const [contact, setContact] = useState({
     submitter_name: '',
     submitter_email: '',
-    company: '',
   })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -584,12 +583,6 @@ function EventSubmissionForm({ initialDate, isAdmin = false, onCancel, onSubmitt
 
       setSubmitting(true)
 
-      // A filled honeypot is treated as a successful submission without writing spam.
-      if (!isAdmin && contact.company) {
-        onSubmitted(forms.length, [])
-        return
-      }
-
       const payloads = forms.map((eventForm, index) => {
         try {
           const payload = isAdmin
@@ -641,6 +634,13 @@ function EventSubmissionForm({ initialDate, isAdmin = false, onCancel, onSubmitt
             })
         const result = await request
         submitError = result.error
+
+        if (!submitError) {
+          const submittedIds = Array.isArray(result.data) ? result.data : [result.data]
+          if (submittedIds.length !== payloads.length || submittedIds.some((id) => !id)) {
+            throw new Error('The submission did not return all expected event IDs.')
+          }
+        }
       }
 
       if (submitError) throw submitError
@@ -798,16 +798,6 @@ function EventSubmissionForm({ initialDate, isAdmin = false, onCancel, onSubmitt
               </div>
             </fieldset>
 
-            <label className="event-honeypot" aria-hidden="true">
-              <span>Company</span>
-              <input
-                type="text"
-                value={contact.company}
-                onChange={(event) => updateContactField('company', event.target.value)}
-                tabIndex="-1"
-                autoComplete="off"
-              />
-            </label>
           </>
         )}
 

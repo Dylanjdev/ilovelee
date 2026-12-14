@@ -151,4 +151,4 @@ The CSV template uses these columns: `title`, `category`, `start_date`, `start_t
 
 ## Production spam protection
 
-The event form includes a honeypot and uses narrow database functions that prevent visitors from approving or publishing their own submissions. CSV submissions are capped at 100 events and 2 MB. Before promoting the form broadly, add a CAPTCHA-backed Supabase Edge Function or equivalent server-side rate limiting to reduce automated submission spam.
+The event form uses narrow database functions that prevent visitors from approving or publishing their own submissions. CSV submissions are capped at 100 events and 2 MB. Before promoting the form broadly, add a CAPTCHA-backed Supabase Edge Function or equivalent server-side rate limiting to reduce automated submission spam.
