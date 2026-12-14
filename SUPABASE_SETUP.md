@@ -147,7 +147,7 @@ Visitors use **Submit events** without creating an account. They can enter one e
 
 ## 8. Event fields
 
-The CSV template uses these columns: `title`, `category`, `start_date`, `start_time`, `end_date`, `end_time`, `all_day`, `venue`, `address`, `website`, and `description`. The public form and administrator editor support the same event details. The administrator editor also controls review, draft/published status, and whether an event is recurring. Marking an event recurring keeps its public event page available between occurrences; update its start and end dates when the next occurrence is scheduled. Times are saved and displayed in `America/New_York` (Eastern Time). Draft events are visible only to calendar admins.
+The CSV template uses these columns: `title`, `category`, `start_date`, `start_time`, `end_date`, `end_time`, `all_day`, `venue`, `address`, `website`, and `description`. The public form and administrator editor support the same event details. Public uploads remain pending until review; when a signed-in administrator uses **Import events**, the imported events are approved and published immediately. The administrator editor also controls review, draft/published status, and whether an event is recurring. Marking an event recurring keeps its public event page available between occurrences; update its start and end dates when the next occurrence is scheduled. Times are saved and displayed in `America/New_York` (Eastern Time). Draft events are visible only to calendar admins.
 
 ## Production spam protection
 

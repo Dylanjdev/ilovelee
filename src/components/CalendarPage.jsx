@@ -211,6 +211,15 @@ function eventPayload(form) {
   }
 }
 
+function adminSubmissionPayload(form) {
+  return eventPayload({
+    ...form,
+    status: 'approved',
+    is_published: true,
+    is_featured: false,
+  })
+}
+
 function publicSubmissionPayload(form) {
   const payload = eventPayload(form)
   if (payload.end_at && new Date(payload.end_at) <= new Date(payload.start_at)) {
@@ -496,7 +505,7 @@ function EventInformationFields({ form, updateField, showReviewControls = false 
   )
 }
 
-function EventSubmissionForm({ initialDate, onCancel, onSubmitted }) {
+function EventSubmissionForm({ initialDate, isAdmin = false, onCancel, onSubmitted }) {
   const [submissionMode, setSubmissionMode] = useState('single')
   const [form, setForm] = useState(() => blankEvent(initialDate))
   const [csvEvents, setCsvEvents] = useState([])
@@ -576,14 +585,20 @@ function EventSubmissionForm({ initialDate, onCancel, onSubmitted }) {
       setSubmitting(true)
 
       // A filled honeypot is treated as a successful submission without writing spam.
-      if (contact.company) {
-        onSubmitted(forms.length)
+      if (!isAdmin && contact.company) {
+        onSubmitted(forms.length, [])
         return
       }
 
       const payloads = forms.map((eventForm, index) => {
         try {
-          return publicSubmissionPayload(eventForm)
+          const payload = isAdmin
+            ? adminSubmissionPayload(eventForm)
+            : publicSubmissionPayload(eventForm)
+          if (payload.end_at && new Date(payload.end_at) <= new Date(payload.start_at)) {
+            throw new Error('The event end must be after its start.')
+          }
+          return payload
         } catch (payloadError) {
           const eventLabel = submissionMode === 'csv'
             ? `CSV row ${eventForm.csv_row}`
@@ -592,33 +607,44 @@ function EventSubmissionForm({ initialDate, onCancel, onSubmitted }) {
         }
       })
 
-      const contactPayload = {
-        p_submitter_name: contact.submitter_name.trim(),
-        p_submitter_email: contact.submitter_email.trim(),
+      let savedEvents = []
+      let submitError
+
+      if (isAdmin) {
+        const result = await supabase
+          .from('events')
+          .insert(payloads)
+          .select(EVENT_COLUMNS)
+        savedEvents = result.data ?? []
+        submitError = result.error
+      } else {
+        const contactPayload = {
+          p_submitter_name: contact.submitter_name.trim(),
+          p_submitter_email: contact.submitter_email.trim(),
+        }
+        const request = payloads.length === 1
+          ? supabase.rpc('submit_calendar_event', {
+              p_title: payloads[0].title,
+              p_description: payloads[0].description,
+              p_start_at: payloads[0].start_at,
+              p_end_at: payloads[0].end_at,
+              p_all_day: payloads[0].all_day,
+              p_location_name: payloads[0].location_name,
+              p_address: payloads[0].address,
+              p_website_url: payloads[0].website_url,
+              p_category: payloads[0].category,
+              ...contactPayload,
+            })
+          : supabase.rpc('submit_calendar_events', {
+              p_events: payloads,
+              ...contactPayload,
+            })
+        const result = await request
+        submitError = result.error
       }
 
-      const request = payloads.length === 1
-        ? supabase.rpc('submit_calendar_event', {
-            p_title: payloads[0].title,
-            p_description: payloads[0].description,
-            p_start_at: payloads[0].start_at,
-            p_end_at: payloads[0].end_at,
-            p_all_day: payloads[0].all_day,
-            p_location_name: payloads[0].location_name,
-            p_address: payloads[0].address,
-            p_website_url: payloads[0].website_url,
-            p_category: payloads[0].category,
-            ...contactPayload,
-          })
-        : supabase.rpc('submit_calendar_events', {
-            p_events: payloads,
-            ...contactPayload,
-          })
-
-      const { error: submitError } = await request
-
       if (submitError) throw submitError
-      onSubmitted(forms.length)
+      onSubmitted(forms.length, savedEvents)
     } catch (submitError) {
       setError(submitError.message || 'The events could not be submitted.')
     } finally {
@@ -630,9 +656,12 @@ function EventSubmissionForm({ initialDate, onCancel, onSubmitted }) {
     <section className="event-editor event-submission" aria-labelledby="event-submission-title">
       <div className="event-editor-heading">
         <div>
-          <p className="calendar-eyebrow">Community calendar</p>
-          <h2 id="event-submission-title">Submit events</h2>
-          <p>Enter one event or upload a CSV spreadsheet with up to {MAX_BULK_EVENTS} events.</p>
+          <p className="calendar-eyebrow">{isAdmin ? 'Calendar editor' : 'Community calendar'}</p>
+          <h2 id="event-submission-title">{isAdmin ? 'Import events' : 'Submit events'}</h2>
+          <p>
+            Enter one event or upload a CSV spreadsheet with up to {MAX_BULK_EVENTS} events.
+            {isAdmin ? ' Your events will be published immediately.' : ''}
+          </p>
         </div>
         <button type="button" className="calendar-button button-quiet" onClick={onCancel}>
           Close
@@ -740,43 +769,47 @@ function EventSubmissionForm({ initialDate, onCancel, onSubmitted }) {
           </section>
         )}
 
-        <fieldset className="event-submitter-fields">
-          <legend>Your contact information</legend>
-          <p>This information is only visible to calendar administrators.</p>
-          <div className="event-form-grid">
-            <label>
-              <span>Your name</span>
+        {!isAdmin && (
+          <>
+            <fieldset className="event-submitter-fields">
+              <legend>Your contact information</legend>
+              <p>This information is only visible to calendar administrators.</p>
+              <div className="event-form-grid">
+                <label>
+                  <span>Your name</span>
+                  <input
+                    type="text"
+                    value={contact.submitter_name}
+                    onChange={(event) => updateContactField('submitter_name', event.target.value)}
+                    maxLength="140"
+                    required
+                  />
+                </label>
+                <label>
+                  <span>Your email</span>
+                  <input
+                    type="email"
+                    value={contact.submitter_email}
+                    onChange={(event) => updateContactField('submitter_email', event.target.value)}
+                    maxLength="254"
+                    required
+                  />
+                </label>
+              </div>
+            </fieldset>
+
+            <label className="event-honeypot" aria-hidden="true">
+              <span>Company</span>
               <input
                 type="text"
-                value={contact.submitter_name}
-                onChange={(event) => updateContactField('submitter_name', event.target.value)}
-                maxLength="140"
-                required
+                value={contact.company}
+                onChange={(event) => updateContactField('company', event.target.value)}
+                tabIndex="-1"
+                autoComplete="off"
               />
             </label>
-            <label>
-              <span>Your email</span>
-              <input
-                type="email"
-                value={contact.submitter_email}
-                onChange={(event) => updateContactField('submitter_email', event.target.value)}
-                maxLength="254"
-                required
-              />
-            </label>
-          </div>
-        </fieldset>
-
-        <label className="event-honeypot" aria-hidden="true">
-          <span>Company</span>
-          <input
-            type="text"
-            value={contact.company}
-            onChange={(event) => updateContactField('company', event.target.value)}
-            tabIndex="-1"
-            autoComplete="off"
-          />
-        </label>
+          </>
+        )}
 
         {error && <p className="calendar-message message-error" role="alert">{error}</p>}
 
@@ -787,10 +820,14 @@ function EventSubmissionForm({ initialDate, onCancel, onSubmitted }) {
             disabled={submitting || (submissionMode === 'csv' && (csvEvents.length === 0 || csvErrors.length > 0))}
           >
             {submitting
-              ? 'Sending…'
+              ? (isAdmin ? 'Publishing…' : 'Sending…')
               : submissionMode === 'csv'
-                ? `Submit ${csvEvents.length} event${csvEvents.length === 1 ? '' : 's'} for approval`
-                : 'Submit event for approval'}
+                ? isAdmin
+                  ? `Publish ${csvEvents.length} event${csvEvents.length === 1 ? '' : 's'}`
+                  : `Submit ${csvEvents.length} event${csvEvents.length === 1 ? '' : 's'} for approval`
+                : isAdmin
+                  ? 'Publish event'
+                  : 'Submit event for approval'}
           </button>
           <button className="calendar-button button-quiet" type="button" onClick={onCancel} disabled={submitting}>
             Cancel
@@ -833,10 +870,12 @@ function EventForm({ event, initialDate, onCancel, onSaved, editorRef }) {
       const query = event
         ? supabase.from('events').update(payload).eq('id', event.id)
         : supabase.from('events').insert(payload)
-      const { error: saveError } = await query
+      const { data: savedEvent, error: saveError } = await query
+        .select(EVENT_COLUMNS)
+        .single()
 
       if (saveError) throw saveError
-      onSaved(event ? 'Event updated.' : 'Event created.')
+      onSaved(event ? 'Event updated.' : 'Event created.', savedEvent)
     } catch (saveError) {
       setError(saveError.message || 'The event could not be saved.')
     } finally {
@@ -1720,10 +1759,23 @@ function CalendarPage() {
     setSelectedDate(localDateKey(now))
   }
 
-  const handleSaved = async (message) => {
+  const showSavedEventDate = (savedEvents) => {
+    const firstSavedEvent = [...savedEvents]
+      .filter((savedEvent) => savedEvent?.start_at)
+      .sort((left, right) => new Date(left.start_at) - new Date(right.start_at))[0]
+    if (!firstSavedEvent) return
+
+    const savedDateKey = eventDateKey(firstSavedEvent.start_at)
+    const savedDate = dateFromKey(savedDateKey)
+    setMonth(new Date(savedDate.getFullYear(), savedDate.getMonth(), 1))
+    setSelectedDate(savedDateKey)
+  }
+
+  const handleSaved = async (message, savedEvent) => {
     setEditingEvent(null)
     setCreatingEvent(false)
     setNotice(message)
+    if (savedEvent) showSavedEventDate([savedEvent])
     await Promise.all([loadEvents(), loadUpcomingEvents(), loadReviewEvents()])
   }
 
@@ -1763,8 +1815,20 @@ function CalendarPage() {
     await Promise.all([loadEvents(), loadUpcomingEvents(), loadReviewEvents()])
   }
 
-  const handleSubmitted = async (eventCount) => {
+  const handleSubmitted = async (eventCount, savedEvents) => {
     setSubmissionOpen(false)
+    if (savedEvents.length > 0) {
+      setNotice(
+        eventCount === 1
+          ? 'Event published and shown on the calendar.'
+          : `${eventCount} events published and shown on the calendar.`,
+      )
+      showSavedEventDate(savedEvents)
+      setUpcomingExpanded(true)
+      await Promise.all([loadEvents(), loadUpcomingEvents(), loadReviewEvents()])
+      return
+    }
+
     setNotice(
       eventCount === 1
         ? 'Your event was submitted for review. It will appear after an administrator approves it.'
@@ -1835,7 +1899,7 @@ function CalendarPage() {
               setNotice('')
             }}
           >
-            {submissionOpen ? 'Close event form' : 'Submit events'}
+            {submissionOpen ? 'Close event form' : isAdmin ? 'Import events' : 'Submit events'}
           </button>
           <button
             type="button"
@@ -1979,6 +2043,7 @@ function CalendarPage() {
         <div id="event-submission-form">
           <EventSubmissionForm
             initialDate={selectedDate}
+            isAdmin={isAdmin}
             onCancel={() => setSubmissionOpen(false)}
             onSubmitted={handleSubmitted}
           />
