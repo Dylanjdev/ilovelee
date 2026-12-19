@@ -1,3 +1,7 @@
+import communityFoodResourcesPdf from '../assets/Abingdon - Community Resources Bifold - English.pdf'
+import feedingSwvaAnnualReportPdf from '../assets/FSWVA_DigitalAnnualReport_26.pdf'
+import feedingSwvaFactSheetPdf from '../assets/Fast Facts Sheet - FY26 - September 2026 - RG (1).pdf'
+import feedingSwvaVolunteerPdf from '../assets/Volunteer Opportunities - Abingdon.pdf'
 import './CommunityAssistance.css'
 
 const categoryLinks = [
@@ -143,6 +147,32 @@ function CommunityAssistance() {
           <p className="section-lede">
             If you need groceries or emergency food assistance, the following community food resources may be able to help. Distribution schedules and eligibility requirements can change, so call before visiting whenever a phone number is available.
           </p>
+          <section className="mobile-pantry-schedule" aria-labelledby="mobile-pantry-schedule-title">
+            <p className="mobile-pantry-kicker">January 2027 drive-up distributions</p>
+            <h3 id="mobile-pantry-schedule-title">Feeding Southwest Virginia Mobile Food Pantry</h3>
+            <p>The January schedule includes two Mobile Food Pantry stops in Lee County. Food is distributed through a drive-up service.</p>
+            <div className="assistance-resource-grid">
+              <ResourceCard
+                name="Rose Hill"
+                details={[
+                  { label: 'Date', value: 'Thursday, January 14, 2027' },
+                  { label: 'Time', value: '10:00 AM–12:00 PM' },
+                  { label: 'Address', value: '130 DeRoyal Industries Road, Rose Hill, VA' },
+                ]}
+              />
+              <ResourceCard
+                name="Friendship Baptist Church — Jonesville"
+                details={[
+                  { label: 'Date', value: 'Tuesday, January 26, 2027' },
+                  { label: 'Time', value: '10:00 AM–12:00 PM' },
+                  { label: 'Address', value: '28970 Wilderness Road, Jonesville, VA' },
+                ]}
+              />
+            </div>
+            <p className="mobile-pantry-confirmation">
+              Confirm the schedule before traveling: call the Feeding Southwest Virginia Hunger &amp; Help Line at <a href="tel:+15402990004">540-299-0004</a> or check the <ExternalLink href="https://feedingswva.org/map-directory/">current food distribution directory</ExternalLink>.
+            </p>
+          </section>
           <div className="assistance-resource-grid">
             {foodResources.map((resource) => <ResourceCard key={resource.name} {...resource} />)}
           </div>
@@ -156,6 +186,18 @@ function CommunityAssistance() {
           >
             <p><strong>Feeding Southwest Virginia</strong> maintains a regional directory of food pantries and meal programs.</p>
             <p>Residents may also qualify for the Supplemental Nutrition Assistance Program (SNAP), commonly called food stamps. SNAP applications are available through Virginia CommonHelp.</p>
+          </ResourceCard>
+          <ResourceCard
+            name="Feeding Southwest Virginia Resources"
+            links={[
+              { label: 'Community food resources (PDF)', href: communityFoodResourcesPdf },
+              { label: 'FY26 fact sheet (PDF)', href: feedingSwvaFactSheetPdf },
+              { label: '2026 gratitude report (PDF)', href: feedingSwvaAnnualReportPdf },
+              { label: 'Abingdon volunteer opportunities (PDF)', href: feedingSwvaVolunteerPdf },
+            ]}
+          >
+            <p>These documents were provided by <ExternalLink href="https://feedingswva.org/">Feeding Southwest Virginia</ExternalLink>.</p>
+            <p>Download information about community food programs available through its Abingdon Distribution Center, the organization’s regional impact and ways to volunteer. PDF documents open in a new tab.</p>
           </ResourceCard>
         </section>
 
@@ -475,7 +517,7 @@ function CommunityAssistance() {
         <p>Community assistance programs change as funding, staff, distribution schedules and eligibility requirements change. DiscoverLeeVA.com aims to make it easier for residents to find local support when they need it most.</p>
         <p>If you represent a nonprofit, church, food pantry, government agency or community organization in Lee County, Virginia, please <a href="mailto:tourism@leecountyva.gov?subject=Community%20assistance%20directory%20update">contact DiscoverLeeVA.com</a> with updated contact information, service details or new assistance programs.</p>
         <p className="directory-disclaimer"><strong>Disclaimer:</strong> This directory is provided for informational purposes and is not a guarantee of services, eligibility, funding or availability. Please contact each organization directly to confirm current details. Inclusion does not imply endorsement by DiscoverLeeVA.com.</p>
-        <p className="directory-reviewed">Page last reviewed: <time dateTime="2026-10">October 2026</time></p>
+        <p className="directory-reviewed">Page last reviewed: <time dateTime="2026-12">December 2026</time></p>
       </section>
     </div>
   )

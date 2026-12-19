@@ -197,6 +197,57 @@
   line-height: 1.7;
 }
 
+.mobile-pantry-schedule {
+  margin-top: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  background: #fffaf0;
+  border: 1px solid #e5d8bb;
+}
+
+.mobile-pantry-kicker {
+  margin: 0 0 0.35rem;
+  color: var(--brand);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.mobile-pantry-schedule > h3 {
+  margin: 0;
+  color: #263128;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.3rem, 2.5vw, 1.7rem);
+  line-height: 1.2;
+}
+
+.mobile-pantry-schedule > p:not(.mobile-pantry-kicker) {
+  max-width: 78ch;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.mobile-pantry-schedule > h3 + p {
+  margin: 0.65rem 0 0;
+}
+
+.mobile-pantry-schedule .assistance-resource {
+  background: #ffffff;
+}
+
+.mobile-pantry-schedule .mobile-pantry-confirmation {
+  margin: 1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e5d8bb;
+  font-size: 0.92rem;
+}
+
+.mobile-pantry-confirmation a {
+  color: var(--brand);
+  font-weight: 750;
+  text-underline-offset: 0.15em;
+}
+
 .assistance-resource-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
