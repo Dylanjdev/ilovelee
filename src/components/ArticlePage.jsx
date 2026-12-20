@@ -8,9 +8,19 @@ import motorcycleTripsMarkdown from '../content/virginia-motorcycle-trips.md?raw
 import berthaSybertMarkdown from '../content/haunting-bertha-sybert-lee-county-va.md?raw'
 import battleOfJonesvilleMarkdown from '../content/battle-of-jonesville-civil-war.md?raw'
 import bananaBankRobberyMarkdown from '../content/great-banana-bank-robbery-st-charles-virginia.md?raw'
+import comeGetLostMarkdown from '../content/come-get-lost-lee-county-virginia.md?raw'
+import cumberlandGapNationalParkImage from '../assets/CumberlandGapNationalPark.jpeg'
+import leeTheatreImage from '../assets/LeeTheatre.jpeg'
+import mountainViewImage from '../assets/Mountainview3.jpeg'
+import whiteRocksInEwingImage from '../assets/WhiterocksInEwing.jpeg'
+import courthouseImage from '../assets/courthouse.jpeg'
+import swingingBridgeImage from '../assets/swingingbridge.jpeg'
+import whiteRocksHikeImage from '../assets/whiterockshike.jpeg'
+import wildernessRoadSignImage from '../assets/wildernessroadsign.jpeg'
 import './ArticlePage.css'
 
 const articleMarkdownBySlug = {
+  'come-get-lost-lee-county-virginia': comeGetLostMarkdown,
   'great-banana-bank-robbery-st-charles-virginia': bananaBankRobberyMarkdown,
   'battle-of-jonesville-civil-war': battleOfJonesvilleMarkdown,
   'appalachian-mountain-road-trip': roadTripMarkdown,
@@ -18,6 +28,17 @@ const articleMarkdownBySlug = {
   'mountain-camping-virginia': mountainCampingMarkdown,
   'virginia-motorcycle-trips': motorcycleTripsMarkdown,
   'haunting-bertha-sybert-lee-county-va': berthaSybertMarkdown,
+}
+
+const articleImageBySource = {
+  'CumberlandGapNationalPark.jpeg': cumberlandGapNationalParkImage,
+  'LeeTheatre.jpeg': leeTheatreImage,
+  'Mountainview3.jpeg': mountainViewImage,
+  'WhiterocksInEwing.jpeg': whiteRocksInEwingImage,
+  'courthouse.jpeg': courthouseImage,
+  'swingingbridge.jpeg': swingingBridgeImage,
+  'whiterockshike.jpeg': whiteRocksHikeImage,
+  'wildernessroadsign.jpeg': wildernessRoadSignImage,
 }
 
 const getArticleBody = (article) => articleMarkdownBySlug[article.slug]
@@ -105,7 +126,7 @@ function ArticlePage({ article }) {
             },
             img: ({ src, alt }) => (
               <img
-                src={src === 'Dickison.webp' ? article.heroImage : src}
+                src={src === 'Dickison.webp' ? article.heroImage : (articleImageBySource[src] ?? src)}
                 alt={alt || ''}
                 loading="lazy"
                 decoding="async"

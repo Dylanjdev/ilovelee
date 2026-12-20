@@ -238,6 +238,8 @@ function App() {
       title: 'Page Not Found | I Love Lee',
       description: 'Return home to keep exploring Lee County, Virginia.',
     })
+    const socialImageType = metadata.imageType
+      ?? (/\.jpe?g(?:$|\?)/i.test(metadata.imageUrl ?? '') ? 'image/jpeg' : 'image/webp')
 
     document.title = metadata.title
     document.querySelector('meta[name="description"]')?.setAttribute('content', metadata.description)
@@ -253,6 +255,7 @@ function App() {
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', metadata.ogTitle ?? metadata.title)
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', metadata.ogDescription ?? metadata.description)
     document.querySelector('meta[property="og:image"]')?.setAttribute('content', metadata.imageUrl ?? 'https://discoverleeva.com/ilovelee.webp')
+    document.querySelector('meta[property="og:image:type"]')?.setAttribute('content', socialImageType)
     document.querySelector('meta[property="og:image:alt"]')?.setAttribute('content', metadata.imageAlt ?? 'I Love Lee, Virginia')
     document.querySelector('meta[property="og:image:width"]')?.setAttribute('content', metadata.imageWidth ?? '1625')
     document.querySelector('meta[property="og:image:height"]')?.setAttribute('content', metadata.imageHeight ?? '968')

@@ -1,5 +1,29 @@
 export const articles = [
   {
+    slug: 'come-get-lost-lee-county-virginia',
+    path: '/articles/come-get-lost-lee-county-virginia',
+    title: 'Come Get Lost. GPS Probably Will Anyway. — A Different Kind of Weekend in Lee County, Virginia',
+    shortTitle: 'Come Get Lost in Lee County',
+    description:
+      'Plan a different kind of weekend in Lee County, Virginia, with scenic drives, mountain hikes, small towns, local history, and practical rural travel tips.',
+    excerpt:
+      'Leave the packed itinerary behind and explore Lee County through mountain roads, small towns, scenic hikes, local history, and unplanned discoveries.',
+    heroImage: new URL('./assets/mountain.jpeg', import.meta.url).href,
+    heroAlt: 'A barn and farm field beneath the White Rocks cliffs in Lee County, Virginia',
+    photoNote: 'A farm beneath the White Rocks cliffs in western Lee County.',
+    cardLabel: 'Lee County weekends',
+    linkLabel: 'Read the story',
+    kicker: 'Weekend travel · Lee County',
+    staticParagraphs: [
+      'Lee County offers a different kind of Appalachian weekend—one shaped by mountain roads, agricultural valleys, small towns, natural landmarks, and the freedom to discover places without a minute-by-minute itinerary.',
+      'The journey moves through Jonesville, Pennington Gap, St. Charles, Ewing, Rose Hill, and Keokee, with stops for White Rocks, Sand Cave, the Powell River, Cumberland Gap, and the county’s coal and frontier history.',
+      'Use the guide to plan scenic drives, hikes, local meals, and low-key exploration while preparing for rural travel with offline maps, changing road conditions, limited cell coverage, and respect for private property.',
+    ],
+    datePublished: '2026-12-20',
+    dateModified: '2026-12-20',
+    author: 'Discover Lee VA',
+  },
+  {
     slug: 'great-banana-bank-robbery-st-charles-virginia',
     path: '/articles/great-banana-bank-robbery-st-charles-virginia',
     title: 'The Great Banana Bank Robbery: The Strange Story of St. Charles, Virginia',

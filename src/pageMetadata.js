@@ -32,6 +32,25 @@ export const pageMetadata = {
     description:
       'Read practical Lee County and Cumberland Gap travel stories, scenic-drive guides, itineraries, outdoor tips, and local trip-planning ideas.',
   },
+  '/articles/come-get-lost-lee-county-virginia': {
+    title: 'Come Get Lost in Lee County, Virginia | Weekend Travel Guide',
+    description:
+      'Plan a different kind of weekend in Lee County, Virginia, with scenic drives, mountain hikes, small towns, local history, and practical rural travel tips.',
+    ogType: 'article',
+    imageUrl: 'https://discoverleeva.com/assets/mountain.jpeg',
+    imageAlt: 'A barn and farm field beneath the White Rocks cliffs in Lee County, Virginia',
+    imageWidth: '1920',
+    imageHeight: '1080',
+    ogTitle: 'Come Get Lost. GPS Probably Will Anyway.',
+    ogDescription:
+      'Leave the packed itinerary behind for mountain roads, small towns, scenic hikes, local history, and unplanned discoveries in Lee County, Virginia.',
+    article: {
+      headline: 'Come Get Lost. GPS Probably Will Anyway. — A Different Kind of Weekend in Lee County, Virginia',
+      datePublished: '2026-12-20',
+      dateModified: '2026-12-20',
+      author: 'Discover Lee VA',
+    },
+  },
   '/articles/great-banana-bank-robbery-st-charles-virginia': {
     title: 'Great Banana Bank Robbery of St. Charles, VA | Coal Town History',
     description:

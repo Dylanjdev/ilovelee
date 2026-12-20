@@ -41,6 +41,7 @@ const communityAssistanceStyles = findAsset('CommunityAssistance-', '.css')
 const businessDetailChunk = findAsset('BusinessDetailPage-', '.js')
 const businessDetailStyles = findAsset('BusinessDetailPage-', '.css')
 const routeImagePrefixes = {
+  '/articles/come-get-lost-lee-county-virginia': 'mountain-',
   '/articles/great-banana-bank-robbery-st-charles-virginia': 'great-banana-bank-robbery-',
   '/articles/battle-of-jonesville-civil-war': 'Dickison-',
   '/articles/haunting-bertha-sybert-lee-county-va': 'boucning-bertha-',
@@ -52,12 +53,19 @@ const routeImagePrefixes = {
   '/weddings': 'karlan-',
 }
 const socialImagePrefixes = {
+  '/articles/come-get-lost-lee-county-virginia': 'mountain-',
   '/articles/great-banana-bank-robbery-st-charles-virginia': 'great-banana-bank-robbery-',
   '/articles/battle-of-jonesville-civil-war': 'Dickison-',
   '/articles/haunting-bertha-sybert-lee-county-va': 'boucning-bertha-',
   '/trip-planner': 'Plan Your Lee County Getaway-',
   '/calendar': 'Lee County Events Calendar-',
   '/directory': 'Discover Lee Business Directory-',
+}
+const routeImageExtensions = {
+  '/articles/come-get-lost-lee-county-virginia': '.jpeg',
+}
+const socialImageExtensions = {
+  '/articles/come-get-lost-lee-county-virginia': '.jpeg',
 }
 
 const escapeHtml = (value) =>
@@ -198,8 +206,9 @@ function injectStructuredData(html, route, business, metadataOverride) {
 function getResourceHints(route) {
   const hints = []
   const isBusinessDetail = route.startsWith('/directory/')
+  const routeImageExtension = routeImageExtensions[route] ?? '.webp'
   const routeImage = routeImagePrefixes[route]
-    ? findAsset(routeImagePrefixes[route], '.webp')
+    ? findAsset(routeImagePrefixes[route], routeImageExtension)
     : undefined
 
   if (pageRoutesChunk) {
@@ -231,7 +240,8 @@ function getResourceHints(route) {
   }
 
   if (routeImage) {
-    hints.push(`<link rel="preload" as="image" type="image/webp" href="/assets/${routeImage}" fetchpriority="high" />`)
+    const routeImageType = routeImageExtension === '.webp' ? 'image/webp' : 'image/jpeg'
+    hints.push(`<link rel="preload" as="image" type="${routeImageType}" href="/assets/${routeImage}" fetchpriority="high" />`)
   }
 
   return hints.length ? `    ${hints.join('\n    ')}\n` : ''
@@ -243,6 +253,7 @@ function applyPageMetadata(html, {
   canonicalUrl,
   ogType = 'website',
   imageUrl,
+  imageType,
   imageAlt,
   imageWidth,
   imageHeight,
@@ -253,6 +264,7 @@ function applyPageMetadata(html, {
   const escapedDescription = escapeHtml(description)
   const escapedSocialTitle = escapeHtml(ogTitle || title)
   const escapedSocialDescription = escapeHtml(ogDescription || description)
+  const resolvedImageType = imageType || (/\.jpe?g(?:$|\?)/i.test(imageUrl ?? '') ? 'image/jpeg' : 'image/webp')
 
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${escapedTitle}</title>`)
@@ -291,6 +303,10 @@ function applyPageMetadata(html, {
     .replace(
       /<meta property="og:image" content="[^"]*" \/>/,
       `<meta property="og:image" content="${escapeHtml(imageUrl || `${siteOrigin}/ilovelee.webp`)}" />`,
+    )
+    .replace(
+      /<meta property="og:image:type" content="[^"]*" \/>/,
+      `<meta property="og:image:type" content="${resolvedImageType}" />`,
     )
     .replace(
       /<meta property="og:image:alt" content="[^"]*" \/>/,
@@ -427,7 +443,7 @@ await Promise.all(
     const canonicalUrl = `${siteOrigin}${route}/`
     const sourceMetadata = pageMetadata[route]
     const socialImageAsset = socialImagePrefixes[route]
-      ? findAsset(socialImagePrefixes[route], '.webp')
+      ? findAsset(socialImagePrefixes[route], socialImageExtensions[route] ?? '.webp')
       : undefined
     const metadata = socialImageAsset
       ? { ...sourceMetadata, imageUrl: `${siteOrigin}/assets/${encodeURIComponent(socialImageAsset)}` }

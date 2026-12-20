@@ -37,6 +37,7 @@ const collectionPages = new Set([
 
 const breadcrumbNames = {
   '/articles': 'Travel Stories',
+  '/articles/come-get-lost-lee-county-virginia': 'Come Get Lost in Lee County',
   '/articles/great-banana-bank-robbery-st-charles-virginia': 'The Great Banana Bank Robbery',
   '/articles/battle-of-jonesville-civil-war': 'The Battle of Jonesville',
   '/articles/haunting-bertha-sybert-lee-county-va': 'The Haunting of Bertha Sybert',
